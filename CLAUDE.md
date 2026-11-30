@@ -1,6 +1,6 @@
 # proofreader
 
-Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker and from the text menu. `README.md` describes the flow.
+Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker, from a bubble drawn by an accessibility service, and from the text menu. `README.md` describes the flow.
 
 ## Restrictions
 
@@ -12,7 +12,7 @@ Grammar checker for the browser: a Chromium extension (`extension/`) sends the p
 - The model is `haiku` or `sonnet`. Never a Fable model and never fast mode: both bill usage credits in print mode.
 - Nothing about a host lives in this repository: no address, token or access key. A person types a server's address and key in the extension's popup. Deployment files live with the server.
 - Fixture data is real: a `claude` stream used in a test is a captured one, trimmed and with identifiers replaced.
-- The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors.
+- The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors. The Android bubble leaves out password, e-mail, URL, number, phone and date fields.
 - No comment in the code besides one short line stating the purpose of a function, type or package.
 - Server logs go through `log/slog`, and only for start, stop and failures.
 
