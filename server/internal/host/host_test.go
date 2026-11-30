@@ -147,3 +147,26 @@ func TestHostCancelsRunningChecksWhenTheBrowserLeaves(t *testing.T) {
 		t.Fatal("the running check was not cancelled")
 	}
 }
+
+func TestHostWithoutClaudeAnswersEveryCheckWithItsProblem(t *testing.T) {
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	h := &Host{Status: func() any { return map[string]string{"problem": "not_configured"} }, CheckTimeout: time.Second, Unavailable: "not_configured"}
+	done := make(chan error, 1)
+	go func() { done <- h.Serve(inR, outW); outW.Close() }()
+	writer := nativemsg.NewWriter(inW)
+	if err := writer.Write(map[string]any{"id": "c1", "type": "check", "paragraphs": []string{"oi"}}); err != nil {
+		t.Fatalf("send: %v", err)
+	}
+	message, err := nativemsg.Read(outR)
+	if err != nil {
+		t.Fatalf("receive: %v", err)
+	}
+	if string(message) != `{"id":"c1","ok":false,"error":"not_configured"}` {
+		t.Fatalf("reply = %s", message)
+	}
+	inW.Close()
+	if err := <-done; err != nil {
+		t.Fatalf("Serve: %v", err)
+	}
+}

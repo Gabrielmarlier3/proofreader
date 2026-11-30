@@ -1,150 +1,50 @@
 package main
 
 import (
-	"context"
-	"errors"
 	"fmt"
-	"log/slog"
-	"net/http"
 	"os"
-	"os/signal"
-	"path/filepath"
 	"strings"
-	"syscall"
-	"time"
-
-	"proofreader/internal/agent"
-	"proofreader/internal/config"
-	"proofreader/internal/runner"
-	"proofreader/internal/safe"
-	"proofreader/internal/web"
 )
 
-const (
-	healthcheckArg     = "healthcheck"
-	healthcheckTimeout = 3 * time.Second
-	shutdownTimeout    = 15 * time.Second
-	checkTimeout       = 30 * time.Second
-	minAccessKey       = 32
-)
+var version = "dev"
+
+const usage = `proofreader %s
+
+Usage:
+  proofreader serve        run the HTTP server configured by environment variables
+  proofreader healthcheck  ask the local HTTP server for its health
+  proofreader version      print the version
+
+The browser starts proofreader itself as a native messaging host.
+`
 
 func main() {
-	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
-	if err := run(); err != nil {
-		slog.Error("proofreader stopped", "error", err)
+	if err := run(os.Args[1:]); err != nil {
+		fmt.Fprintln(os.Stderr, "proofreader:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	cfg, err := config.Load()
-	if err != nil {
-		return err
+func run(args []string) error {
+	if len(args) > 0 && strings.HasPrefix(args[0], "chrome-extension://") {
+		return runHost(args[0])
 	}
-	if len(os.Args) > 1 && os.Args[1] == healthcheckArg {
-		client := http.Client{Timeout: healthcheckTimeout}
-		res, err := client.Get("http://127.0.0.1:" + cfg.Port + "/health")
-		if err != nil {
-			return fmt.Errorf("healthcheck: local health route did not answer: %w", err)
-		}
-		res.Body.Close()
-		if res.StatusCode != http.StatusOK {
-			return fmt.Errorf("healthcheck: service answered with status %d", res.StatusCode)
-		}
+	if len(args) == 0 {
+		fmt.Printf(usage, version)
 		return nil
 	}
-
-	token, err := readSecret(cfg.ClaudeTokenFile, "the subscription token")
-	if err != nil {
-		return err
+	switch args[0] {
+	case "serve":
+		return serve()
+	case "healthcheck":
+		return healthcheck()
+	case "version":
+		fmt.Println(version)
+		return nil
+	case "help", "-h", "--help":
+		fmt.Printf(usage, version)
+		return nil
 	}
-	accessKey, err := readSecret(cfg.AccessKeyFile, "the access key")
-	if err != nil {
-		return err
-	}
-	if len(accessKey) < minAccessKey {
-		return fmt.Errorf("main: the access key must have at least %d characters", minAccessKey)
-	}
-	workDir := filepath.Join(cfg.ClaudeHome, "work")
-	if err := os.MkdirAll(workDir, 0o700); err != nil {
-		return fmt.Errorf("main: create the working directory of claude: %w", err)
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	pipeline := runner.New(runner.Options{
-		Binary: cfg.ClaudeBinary,
-		Model:  cfg.ClaudeModel,
-		Dir:    workDir,
-		Env: append([]string{
-			"PATH=/usr/local/bin:/usr/bin:/bin",
-			"HOME=" + cfg.ClaudeHome,
-			"SHELL=/bin/sh",
-			"CLAUDE_CONFIG_DIR=" + filepath.Join(cfg.ClaudeHome, ".claude"),
-			"CLAUDE_CODE_OAUTH_TOKEN=" + token,
-		}, agent.Quiet...),
-		ChecksPerHour: cfg.ChecksPerHour,
-		Warm:          cfg.WarmProcesses,
-	})
-	server := &web.Server{
-		AccessKey:    accessKey,
-		Service:      pipeline.Service,
-		CheckTimeout: checkTimeout,
-	}
-	httpServer := &http.Server{
-		Addr:              ":" + cfg.Port,
-		Handler:           server.Handler(),
-		ReadHeaderTimeout: 5 * time.Second,
-		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      checkTimeout + 10*time.Second,
-		IdleTimeout:       90 * time.Second,
-		MaxHeaderBytes:    16 << 10,
-	}
-
-	serverStopped := make(chan error, 1)
-	safe.Go("http server", func() {
-		err := errors.New("http server goroutine panicked")
-		defer func() { serverStopped <- err }()
-		err = httpServer.ListenAndServe()
-	})
-	poolStopped := make(chan struct{})
-	poolCtx, stopPool := context.WithCancel(context.Background())
-	defer stopPool()
-	safe.Go("claude pool", func() {
-		defer close(poolStopped)
-		pipeline.Run(poolCtx)
-	})
-	slog.Info("proofreader is ready", "port", cfg.Port, "model", cfg.ClaudeModel, "warm_processes", cfg.WarmProcesses)
-
-	select {
-	case err := <-serverStopped:
-		return err
-	case <-ctx.Done():
-	}
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-	defer cancel()
-	if err := httpServer.Shutdown(shutdownCtx); err != nil {
-		return err
-	}
-	stopPool()
-	select {
-	case <-poolStopped:
-	case <-shutdownCtx.Done():
-		return errors.New("the claude processes did not end in time")
-	}
-	slog.Info("proofreader stopped after finishing the running checks")
-	return nil
-}
-
-func readSecret(path, what string) (string, error) {
-	secret, err := os.ReadFile(path)
-	if err != nil {
-		return "", fmt.Errorf("main: read %s: %w", what, err)
-	}
-	value := strings.TrimSpace(string(secret))
-	if value == "" {
-		return "", fmt.Errorf("main: the file of %s is empty", what)
-	}
-	return value, nil
+	fmt.Fprintf(os.Stderr, usage, version)
+	return fmt.Errorf("unknown command %q", args[0])
 }

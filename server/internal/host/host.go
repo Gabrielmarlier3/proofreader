@@ -24,6 +24,7 @@ type Host struct {
 	Service      Checker
 	Status       func() any
 	CheckTimeout time.Duration
+	Unavailable  string
 }
 
 type request struct {
@@ -82,6 +83,10 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 			}
 			mu.Unlock()
 		case "check":
+			if h.Service == nil {
+				send(reply{ID: req.ID, Error: h.Unavailable})
+				continue
+			}
 			locale, err := check.Validate(req.Paragraphs, req.Locale)
 			if err != nil {
 				send(reply{ID: req.ID, Error: check.Describe(err).Code})
