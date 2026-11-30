@@ -77,7 +77,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     private fun refresh() {
         if (overlay == null) return
         val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
-        val facts = node?.let { FieldFacts(it.packageName?.toString().orEmpty(), it.isEditable, it.isPassword, it.isShowingHintText, it.text?.toString().orEmpty()) }
+        val facts = node?.let { FieldFacts(it.packageName?.toString().orEmpty(), it.isEditable, it.isPassword, it.isShowingHintText, it.text?.toString().orEmpty(), it.inputType) }
         if (node == null || facts == null || !watches(facts, packageName)) return forget()
         if (node != field) forget()
         field = node

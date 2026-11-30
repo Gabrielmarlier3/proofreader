@@ -1,5 +1,6 @@
 package dev.marliere.proofreader.bubble
 
+import android.text.InputType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,6 +23,17 @@ class SpotsTest {
         assertFalse(watches(field.copy(editable = false), own))
         assertFalse(watches(field.copy(packageName = own), own))
         assertFalse(watches(field.copy(text = "a".repeat(20_001)), own))
+    }
+
+    @Test
+    fun leavesEmailAddressNumberAndPhoneFieldsAlone() {
+        val text = InputType.TYPE_CLASS_TEXT
+        assertTrue(watches(field.copy(inputType = text or InputType.TYPE_TEXT_FLAG_MULTI_LINE or InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE), own))
+        assertFalse(watches(field.copy(inputType = text or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS), own))
+        assertFalse(watches(field.copy(inputType = text or InputType.TYPE_TEXT_VARIATION_URI), own))
+        assertFalse(watches(field.copy(inputType = text or InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD), own))
+        assertFalse(watches(field.copy(inputType = InputType.TYPE_CLASS_NUMBER), own))
+        assertFalse(watches(field.copy(inputType = InputType.TYPE_CLASS_PHONE), own))
     }
 
     @Test
