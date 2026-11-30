@@ -7,6 +7,10 @@ export const icons = {
   power: ["M12 3.5v8", "M7.2 6.5a7 7 0 1 0 9.6 0"],
   sliders: ["M4 7h10M18 7h2M4 17h4M12 17h8", "M14 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0", "M8 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"],
   warning: ["M12 8v5", "M12 16.5v.5", "M10.3 4.2L2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.2a2 2 0 0 0-3.4 0z"],
+  notice: ["M12 8v5", "M12 16.5v.5", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"],
+  download: ["M12 4v11", "M7.5 10.5L12 15l4.5-4.5", "M5 19.5h14"],
+  person: ["M8.5 8.5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0", "M5 20a7 7 0 0 1 14 0"],
+  wait: ["M12 7v5l3 2", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0"],
 };
 
 export function element<K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text?: string): HTMLElementTagNameMap[K] {

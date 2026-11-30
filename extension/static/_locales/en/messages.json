@@ -87,13 +87,10 @@
     "message": "Checking on"
   },
   "popup_site": {
-    "message": "On for"
+    "message": "On this site"
   },
   "popup_reload": {
-    "message": "Reload this tab (F5) for checking to start here."
-  },
-  "popup_options": {
-    "message": "Options"
+    "message": "This tab was open before the extension. Reload it for checking to start here."
   },
   "options_title": {
     "message": "Proofreader options"
@@ -301,5 +298,158 @@
   },
   "list_key_open": {
     "message": "opens this list"
+  },
+  "popup_site_label": {
+    "message": "Checking on this site"
+  },
+  "popup_reload_button": {
+    "message": "Reload"
+  },
+  "popup_connection": {
+    "message": "Connection"
+  },
+  "popup_local": {
+    "message": "This computer"
+  },
+  "popup_server": {
+    "message": "Server"
+  },
+  "popup_checking_helper": {
+    "message": "Checking the helper…"
+  },
+  "popup_ready": {
+    "message": "Ready to check"
+  },
+  "popup_ready_plan": {
+    "message": "Helper $1 · Claude Code on the $2 plan"
+  },
+  "popup_ready_any": {
+    "message": "Helper $1 · Claude Code on your Claude subscription"
+  },
+  "popup_verify": {
+    "message": "Check"
+  },
+  "popup_verify_again": {
+    "message": "Check again"
+  },
+  "popup_missing_title": {
+    "message": "The helper is not installed"
+  },
+  "popup_missing_detail": {
+    "message": "It runs this computer's Claude Code for Proofreader."
+  },
+  "popup_step_download": {
+    "message": "Download the installer for your system."
+  },
+  "popup_step_windows": {
+    "message": "On Windows, open the file with a double click."
+  },
+  "popup_step_linux": {
+    "message": "On Linux, extract it and run"
+  },
+  "popup_step_verify": {
+    "message": "Come back here and click Check."
+  },
+  "popup_download_windows": {
+    "message": "Download for Windows"
+  },
+  "popup_download_linux": {
+    "message": "Download for Linux"
+  },
+  "popup_reinstall_title": {
+    "message": "Install the helper again"
+  },
+  "popup_no_claude": {
+    "message": "Claude Code did not answer at $1."
+  },
+  "popup_signed_out_title": {
+    "message": "Claude Code is not signed in"
+  },
+  "popup_signed_out_detail": {
+    "message": "Sign in with your Claude account (Pro or Max)."
+  },
+  "popup_api_key_title": {
+    "message": "Claude Code is not on a subscription"
+  },
+  "popup_api_key_detail": {
+    "message": "Sign in with your Claude account (Pro or Max), not an API key."
+  },
+  "popup_then": {
+    "message": "then"
+  },
+  "popup_mac": {
+    "message": "The helper does not run on macOS yet. Use a server of your own."
+  },
+  "popup_address": {
+    "message": "Address"
+  },
+  "popup_key": {
+    "message": "Access key"
+  },
+  "popup_show_key": {
+    "message": "Show the key"
+  },
+  "popup_hide_key": {
+    "message": "Hide the key"
+  },
+  "popup_save": {
+    "message": "Save"
+  },
+  "popup_test": {
+    "message": "Test"
+  },
+  "popup_save_hint": {
+    "message": "When you save, the browser asks for access to that address."
+  },
+  "popup_https": {
+    "message": "Use an address that starts with https://."
+  },
+  "popup_key_missing": {
+    "message": "The server's access key is missing."
+  },
+  "popup_permission": {
+    "message": "Without access to that address the extension cannot reach the server."
+  },
+  "popup_needs_permission": {
+    "message": "The browser has not let the extension reach that address yet."
+  },
+  "popup_grant": {
+    "message": "Grant access"
+  },
+  "popup_saved": {
+    "message": "Saved. Use Test to check the connection."
+  },
+  "popup_testing": {
+    "message": "Testing…"
+  },
+  "popup_test_ok": {
+    "message": "Connected: the server checked a test text."
+  },
+  "popup_test_text": {
+    "message": "Connection test made at $1."
+  },
+  "popup_status_ok": {
+    "message": "Working"
+  },
+  "popup_status_off": {
+    "message": "Checking is off"
+  },
+  "popup_status_site_off": {
+    "message": "Off on this site"
+  },
+  "popup_status_checking": {
+    "message": "Checking…"
+  },
+  "popup_status_helper_missing": {
+    "message": "Helper not installed"
+  },
+  "popup_status_signed_out": {
+    "message": "Claude Code is signed out"
+  },
+  "popup_status_unsaved": {
+    "message": "The server is not saved"
+  },
+  "popup_advanced": {
+    "message": "Advanced settings ›"
   }
 }

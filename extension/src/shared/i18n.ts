@@ -3,13 +3,16 @@ export function t(key: string, ...values: string[]): string {
   return chrome.i18n.getMessage(key, values) || key;
 }
 
-// Fills every element marked with data-i18n, and the placeholders marked with data-i18n-placeholder.
+// Fills every element marked with data-i18n, and the placeholders and labels marked with data-i18n-placeholder and data-i18n-label.
 export function localizePage(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>("[data-i18n]").forEach((el) => {
     el.textContent = t(el.dataset.i18n ?? "");
   });
   root.querySelectorAll<HTMLInputElement>("[data-i18n-placeholder]").forEach((el) => {
     el.placeholder = t(el.dataset.i18nPlaceholder ?? "");
+  });
+  root.querySelectorAll<HTMLElement>("[data-i18n-label]").forEach((el) => {
+    el.setAttribute("aria-label", t(el.dataset.i18nLabel ?? ""));
   });
   document.documentElement.lang = chrome.i18n.getUILanguage();
 }

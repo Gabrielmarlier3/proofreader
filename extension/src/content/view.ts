@@ -1,4 +1,5 @@
 import { t } from "../shared/i18n";
+import { titleOf } from "../shared/settings";
 import type { CheckError, Kind } from "../shared/types";
 import { around, wordOf, type Located } from "./paragraphs";
 
@@ -31,22 +32,6 @@ export type ListView =
   | { kind: "empty"; title: string; text: string }
   | { kind: "error"; title: string; text: string };
 
-const errorTitles: Record<CheckError, string> = {
-  offline: "offline",
-  unauthorized: "key",
-  rate_limited: "limit",
-  subscription_limit: "limit",
-  billing_guard: "stopped",
-  helper_missing: "helper",
-  helper_forbidden: "helper",
-  helper_crashed: "helper",
-  helper_unconfigured: "helper",
-  not_logged_in: "login",
-  no_subscription: "login",
-  not_configured: "setup",
-  check_failed: "other",
-  aborted: "other",
-};
 
 // Picks the singular or the plural text of a count.
 export function counted(n: number, one: string, many: string): string {
@@ -56,7 +41,7 @@ export function counted(n: number, one: string, many: string): string {
 // What the list of a field shows: its issues by kind, the progress of a long text, or why there is nothing to show.
 export function listView(issues: Located[], wanted: Filter, progress: Progress, error: { error: CheckError; message: string } | null): ListView {
   const loading = progress.checking && progress.checked < progress.total;
-  if (issues.length === 0 && error) return { kind: "error", title: t(`error_title_${errorTitles[error.error]}`), text: error.message };
+  if (issues.length === 0 && error) return { kind: "error", title: titleOf(error.error), text: error.message };
   if (issues.length === 0 && !loading) {
     const text = progress.total === 0 ? t("empty_text_none") : counted(progress.total, "empty_text_one", "empty_text_many");
     return { kind: "empty", title: t("empty_title"), text };

@@ -1,5 +1,5 @@
 import { t } from "../shared/i18n";
-import { button, element, icon, icons, place } from "./dom";
+import { button, element, icon, icons, place } from "../shared/dom";
 import { List } from "./list";
 import type { Actions, Mark, Snapshot } from "./model";
 import { wordOf, type Located } from "./paragraphs";

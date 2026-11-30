@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import type { Connection, Status } from "./types";
+import type { CheckError, Connection, Status } from "./types";
 
 export interface Settings {
   enabled: boolean;
@@ -44,4 +44,26 @@ export function describe(status: Pick<Status, "error" | "resetsAt"> | null): str
     }
   }
   return text;
+}
+
+const errorTitles: Record<CheckError, string> = {
+  offline: "offline",
+  unauthorized: "key",
+  rate_limited: "limit",
+  subscription_limit: "limit",
+  billing_guard: "stopped",
+  helper_missing: "helper",
+  helper_forbidden: "helper",
+  helper_crashed: "helper",
+  helper_unconfigured: "helper",
+  not_logged_in: "login",
+  no_subscription: "login",
+  not_configured: "setup",
+  check_failed: "other",
+  aborted: "other",
+};
+
+// A short title for why checking stopped, for the list and the popup.
+export function titleOf(error: CheckError): string {
+  return t(`error_title_${errorTitles[error]}`);
 }

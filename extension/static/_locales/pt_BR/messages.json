@@ -87,13 +87,10 @@
     "message": "Correção ligada"
   },
   "popup_site": {
-    "message": "Ligada em"
+    "message": "Neste site"
   },
   "popup_reload": {
-    "message": "Recarregue esta aba (F5) para a correção começar nela."
-  },
-  "popup_options": {
-    "message": "Configurações"
+    "message": "Esta aba foi aberta antes da extensão. Recarregue para a correção começar nela."
   },
   "options_title": {
     "message": "Configurações do Proofreader"
@@ -301,5 +298,158 @@
   },
   "list_key_open": {
     "message": "abre esta lista"
+  },
+  "popup_site_label": {
+    "message": "Correção neste site"
+  },
+  "popup_reload_button": {
+    "message": "Recarregar"
+  },
+  "popup_connection": {
+    "message": "Conexão"
+  },
+  "popup_local": {
+    "message": "Este computador"
+  },
+  "popup_server": {
+    "message": "Servidor"
+  },
+  "popup_checking_helper": {
+    "message": "Verificando o ajudante…"
+  },
+  "popup_ready": {
+    "message": "Pronto para corrigir"
+  },
+  "popup_ready_plan": {
+    "message": "Ajudante $1 · Claude Code com a assinatura $2"
+  },
+  "popup_ready_any": {
+    "message": "Ajudante $1 · Claude Code com a assinatura do Claude"
+  },
+  "popup_verify": {
+    "message": "Verificar"
+  },
+  "popup_verify_again": {
+    "message": "Verificar de novo"
+  },
+  "popup_missing_title": {
+    "message": "Falta instalar o ajudante"
+  },
+  "popup_missing_detail": {
+    "message": "Ele roda o Claude Code deste computador para o Proofreader."
+  },
+  "popup_step_download": {
+    "message": "Baixe o instalador do seu sistema."
+  },
+  "popup_step_windows": {
+    "message": "No Windows, abra o arquivo com dois cliques."
+  },
+  "popup_step_linux": {
+    "message": "No Linux, extraia o arquivo e rode"
+  },
+  "popup_step_verify": {
+    "message": "Volte aqui e clique em Verificar."
+  },
+  "popup_download_windows": {
+    "message": "Baixar para Windows"
+  },
+  "popup_download_linux": {
+    "message": "Baixar para Linux"
+  },
+  "popup_reinstall_title": {
+    "message": "Instale o ajudante de novo"
+  },
+  "popup_no_claude": {
+    "message": "O Claude Code não respondeu em $1."
+  },
+  "popup_signed_out_title": {
+    "message": "O Claude Code não está logado"
+  },
+  "popup_signed_out_detail": {
+    "message": "Entre com a sua conta do Claude (Pro ou Max)."
+  },
+  "popup_api_key_title": {
+    "message": "O Claude Code está sem a assinatura"
+  },
+  "popup_api_key_detail": {
+    "message": "Entre com a conta do Claude (Pro ou Max), não com uma chave de API."
+  },
+  "popup_then": {
+    "message": "e depois"
+  },
+  "popup_mac": {
+    "message": "O ajudante ainda não roda no macOS. Use um servidor seu."
+  },
+  "popup_address": {
+    "message": "Endereço"
+  },
+  "popup_key": {
+    "message": "Chave de acesso"
+  },
+  "popup_show_key": {
+    "message": "Mostrar a chave"
+  },
+  "popup_hide_key": {
+    "message": "Ocultar a chave"
+  },
+  "popup_save": {
+    "message": "Salvar"
+  },
+  "popup_test": {
+    "message": "Testar"
+  },
+  "popup_save_hint": {
+    "message": "Ao salvar, o navegador pede permissão para acessar esse endereço."
+  },
+  "popup_https": {
+    "message": "Use um endereço que comece com https://."
+  },
+  "popup_key_missing": {
+    "message": "Falta a chave de acesso do servidor."
+  },
+  "popup_permission": {
+    "message": "Sem a permissão para esse endereço a extensão não consegue falar com o servidor."
+  },
+  "popup_needs_permission": {
+    "message": "O navegador ainda não deixou a extensão acessar esse endereço."
+  },
+  "popup_grant": {
+    "message": "Dar permissão"
+  },
+  "popup_saved": {
+    "message": "Salvo. Use Testar para conferir a conexão."
+  },
+  "popup_testing": {
+    "message": "Testando…"
+  },
+  "popup_test_ok": {
+    "message": "Conectado: o servidor corrigiu um texto de teste."
+  },
+  "popup_test_text": {
+    "message": "Teste de conexão feito às $1."
+  },
+  "popup_status_ok": {
+    "message": "Funcionando"
+  },
+  "popup_status_off": {
+    "message": "Correção desligada"
+  },
+  "popup_status_site_off": {
+    "message": "Desligada neste site"
+  },
+  "popup_status_checking": {
+    "message": "Verificando…"
+  },
+  "popup_status_helper_missing": {
+    "message": "Ajudante não instalado"
+  },
+  "popup_status_signed_out": {
+    "message": "Claude Code sem login"
+  },
+  "popup_status_unsaved": {
+    "message": "Falta salvar o servidor"
+  },
+  "popup_advanced": {
+    "message": "Configurações avançadas ›"
   }
 }

@@ -1,5 +1,5 @@
 import { t } from "../shared/i18n";
-import { button, clamp, element, icon, icons, place } from "./dom";
+import { button, clamp, element, icon, icons, place } from "../shared/dom";
 import type { Actions, Snapshot, Undo } from "./model";
 import type { Located } from "./paragraphs";
 import type { Box } from "./rects";
