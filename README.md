@@ -28,7 +28,13 @@ macOS is not supported yet.
    - **Windows:** download [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
      - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;
      - with Smart App Control turned on, Windows 11 blocks unsigned programs and offers no way around it.
-   - **Linux:** download [`proofreader-linux-amd64.tar.gz`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-amd64.tar.gz) (or [`-arm64`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-arm64.tar.gz)), extract it and run `./proofreader install`. It puts the binary in `~/.local/bin`.
+   - **Linux:** run
+
+     ```
+     curl -fsSL https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/install.sh | sh
+     ```
+
+     It downloads the build for your processor, checks it against `SHA256SUMS` and runs `proofreader install`; add `-s -- --claude-config-dir DIR` after `sh` to pass options. Or download [`proofreader-linux-amd64.tar.gz`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-amd64.tar.gz) (or [`-arm64`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-arm64.tar.gz)), extract it and run `./proofreader install`. It puts the binary in `~/.local/bin`.
      - Browsers installed as Flatpak or Snap cannot start a native helper, and the installer names the ones it finds. The Chromium that Ubuntu installs by default is a Snap.
 3. **The extension:**
    1. download and extract [`proofreader-extension.zip`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-extension.zip);

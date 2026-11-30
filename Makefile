@@ -8,9 +8,9 @@ LDFLAGS := -X main.version=$(VERSION)
 export GOMAXPROCS := $(HALF)
 export GOTOOLCHAIN := local
 
-.PHONY: dist windows linux extension sums clean
+.PHONY: dist windows linux extension script sums clean
 
-dist: clean windows linux extension sums
+dist: clean windows linux extension script sums
 
 windows:
 	mkdir -p $(OUT)
@@ -38,6 +38,10 @@ extension:
 	mkdir -p $(OUT)
 	cd extension && PROOFREADER_VERSION=$(VERSION) node build.mjs
 	cd extension/dist && zip -qr ../../$(OUT)/proofreader-extension.zip .
+
+script:
+	mkdir -p $(OUT)
+	cp scripts/install.sh $(OUT)/install.sh
 
 sums:
 	cd $(OUT) && sha256sum * > SHA256SUMS
