@@ -19,6 +19,7 @@ import (
 
 const (
 	closeGrace  = 5 * time.Second
+	stderrWait  = time.Second
 	stderrKept  = 2000
 	streamLine  = 1 << 20
 	eventBuffer = 16
@@ -47,13 +48,14 @@ type Config struct {
 
 // Process is one claude process, started ahead of time and used for a single check.
 type Process struct {
-	model   string
-	cmd     *exec.Cmd
-	stdin   io.WriteCloser
-	events  chan streamEvent
-	readErr error
-	stderr  *tail
-	tree    tree
+	model      string
+	cmd        *exec.Cmd
+	stdin      io.WriteCloser
+	events     chan streamEvent
+	readErr    error
+	stderr     *tail
+	stderrDone chan struct{}
+	tree       tree
 }
 
 type streamEvent struct {
@@ -125,8 +127,11 @@ func Start(cfg Config) (*Process, error) {
 	cmd.Dir = cfg.Dir
 	cmd.Env = cfg.Env
 	prepare(cmd)
-	process := &Process{model: cfg.Model, cmd: cmd, events: make(chan streamEvent, eventBuffer), stderr: &tail{}}
-	cmd.Stderr = process.stderr
+	process := &Process{model: cfg.Model, cmd: cmd, events: make(chan streamEvent, eventBuffer), stderr: &tail{}, stderrDone: make(chan struct{})}
+	stderr, err := cmd.StderrPipe()
+	if err != nil {
+		return nil, fmt.Errorf("agent: open stderr: %w", err)
+	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, fmt.Errorf("agent: open stdin: %w", err)
@@ -150,6 +155,10 @@ func Start(cfg Config) (*Process, error) {
 		defer close(process.events)
 		process.readErr = readStream(stdout, process.events)
 	})
+	safe.Go("claude stderr", func() {
+		defer close(process.stderrDone)
+		_, _ = io.Copy(process.stderr, stderr)
+	})
 	return process, nil
 }
 
@@ -171,6 +180,7 @@ func (p *Process) Check(ctx context.Context, input string) (json.RawMessage, err
 			return nil, ctx.Err()
 		case event, open := <-p.events:
 			if !open {
+				p.awaitStderr()
 				return nil, fmt.Errorf("agent: claude ended without a result (%v): %s", p.readErr, p.stderr)
 			}
 			if event.Subtype == "init" && (event.APIKeySource != "none" || !strings.HasPrefix(event.Model, "claude-"+p.model+"-")) {
@@ -238,6 +248,7 @@ func (p *Process) stop(grace time.Duration) error {
 			deadline = nil
 		}
 	}
+	p.awaitStderr()
 	waitErr := p.cmd.Wait()
 	if err := p.tree.kill(p.cmd); err != nil {
 		return fmt.Errorf("agent: kill leftover processes: %w", err)
@@ -246,6 +257,14 @@ func (p *Process) stop(grace time.Duration) error {
 		return fmt.Errorf("agent: claude exited with an error: %w: %s", waitErr, p.stderr)
 	}
 	return nil
+}
+
+// awaitStderr gives the copy of stderr a moment to finish, so an error carries the last thing claude wrote.
+func (p *Process) awaitStderr() {
+	select {
+	case <-p.stderrDone:
+	case <-time.After(stderrWait):
+	}
 }
 
 func readStream(stream io.Reader, events chan<- streamEvent) error {
