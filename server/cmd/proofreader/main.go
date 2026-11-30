@@ -4,7 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
+
+	"proofreader/internal/install"
 )
 
 var version = "dev"
@@ -45,15 +48,22 @@ func run(args []string) error {
 		return runHost(args[0])
 	}
 	if len(args) == 0 {
-		fmt.Printf(usage, version)
-		return nil
+		prepareConsole()
+		return openedWithoutArguments()
 	}
 	switch args[0] {
 	case "install":
+		prepareConsole()
 		return runInstall(args[1:])
 	case "uninstall":
-		return runUninstall(args[1:])
+		prepareConsole()
+		err := runUninstall(args[1:])
+		if !slices.Contains(args[1:], "--quiet") {
+			pauseIfOpenedAlone(texts[systemLanguage()].pressEnter)
+		}
+		return err
 	case "status":
+		prepareConsole()
 		return runStatus()
 	case "serve":
 		return serve()
@@ -68,4 +78,8 @@ func run(args []string) error {
 	}
 	fmt.Fprintf(os.Stderr, usage, version)
 	return fmt.Errorf("unknown command %q", args[0])
+}
+
+func systemLanguage() string {
+	return install.SystemLanguage()
 }

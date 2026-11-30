@@ -12,6 +12,7 @@ import (
 type Options struct {
 	Claude    string
 	ConfigDir string
+	Version   string
 }
 
 // Report tells the person what install, uninstall or status found and did.
@@ -64,7 +65,7 @@ func Install(layout Layout, self string, opts Options) (Report, error) {
 	if err := layout.SaveConfig(Config{Claude: claude, ConfigDir: opts.ConfigDir}); err != nil {
 		return report, err
 	}
-	browsers, err := register(layout)
+	browsers, err := register(layout, opts.Version)
 	if err != nil {
 		return report, err
 	}

@@ -2,7 +2,7 @@ package main
 
 type messages struct {
 	title, claude, noClaude, subscription, noLogin, apiLogin, placed, browsers, noBrowsers, sandboxed, next, reload, failed,
-	removed, removedFrom, nothing, notInstalled, statusInstalled string
+	removed, removedFrom, nothing, notInstalled, statusInstalled, pressEnter string
 }
 
 var texts = map[string]messages{
@@ -25,6 +25,7 @@ var texts = map[string]messages{
 		nothing:         "Não havia nada instalado.",
 		notInstalled:    "O Proofreader não está instalado. Rode o instalador.",
 		statusInstalled: "Instalado em %s",
+		pressEnter:      "Aperte Enter para fechar.",
 	},
 	"en": {
 		title:           "Proofreader %s",
@@ -45,5 +46,6 @@ var texts = map[string]messages{
 		nothing:         "Nothing was installed.",
 		notInstalled:    "Proofreader is not installed. Run the installer.",
 		statusInstalled: "Installed at %s",
+		pressEnter:      "Press Enter to close.",
 	},
 }

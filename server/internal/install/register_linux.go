@@ -39,7 +39,7 @@ func manifestPath(layout Layout, dir string) string {
 }
 
 // register writes the host manifest for every browser this user has run, each in its own folder.
-func register(layout Layout) ([]string, error) {
+func register(layout Layout, version string) ([]string, error) {
 	data := Manifest(layout.Binary)
 	var done []string
 	for _, browser := range linuxBrowsers {

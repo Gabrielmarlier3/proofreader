@@ -19,7 +19,7 @@ type printer struct {
 }
 
 func newPrinter(quiet bool) printer {
-	return printer{out: os.Stdout, text: texts[install.SystemLanguage()], quiet: quiet}
+	return printer{out: os.Stdout, text: texts[systemLanguage()], quiet: quiet}
 }
 
 func (p printer) line(mark, text string) {
@@ -87,7 +87,7 @@ func runInstall(args []string) error {
 		return err
 	}
 	p.note(p.text.title, version)
-	report, err := install.Install(layout, self, install.Options{Claude: *claude, ConfigDir: *configDir})
+	report, err := install.Install(layout, self, install.Options{Claude: *claude, ConfigDir: *configDir, Version: version})
 	if errors.Is(err, install.ErrClaudeNotFound) {
 		p.line("x", p.text.noClaude)
 		return shownError{err}
