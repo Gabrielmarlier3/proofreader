@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "properties": {
+    "paragraphs": {
+      "type": "array",
+      "description": "One entry per paragraph of the input, in the same order.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "Position of the paragraph in the input, starting at 0."
+          },
+          "edits": {
+            "type": "array",
+            "description": "Real errors of the paragraph under the standard norm of its language. Chat abbreviations such as vc, tbm, pq and blz are never errors. Empty when there is no error.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "original": {
+                  "type": "string",
+                  "description": "Excerpt copied character by character from the paragraph, short but unique in it."
+                },
+                "suggestion": {
+                  "type": "string",
+                  "description": "Text that replaces the excerpt. Never equal to it."
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "spelling",
+                    "grammar",
+                    "punctuation"
+                  ]
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "One sentence of at most 15 words, written in Brazilian Portuguese, even when the paragraph is in English."
+                }
+              },
+              "required": [
+                "original",
+                "suggestion",
+                "kind",
+                "reason"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "index",
+          "edits"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "paragraphs"
+  ],
+  "additionalProperties": false
+}
