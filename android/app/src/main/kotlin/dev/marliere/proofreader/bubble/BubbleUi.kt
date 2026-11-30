@@ -1,5 +1,11 @@
 package dev.marliere.proofreader.bubble
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.StartOffset
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -12,6 +18,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.marliere.proofreader.R
@@ -58,6 +66,8 @@ import dev.marliere.proofreader.ui.SecondaryButton
 private val countColor = Color(0xFFE5484D)
 private val checkingColor = Color(0xFF8B8D98)
 private val problemColor = Color(0xFF60646C)
+private const val WAVE_MS = 900
+private const val WAVE_STEP_MS = 150
 
 sealed interface Badge {
     data object Hidden : Badge
@@ -120,7 +130,38 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
                 .padding(horizontal = 7.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (badge == Badge.Checking) Wave() else Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+// Three dots that rise one after the other, while the server has not answered yet.
+@Composable
+private fun Wave() {
+    val wave = rememberInfiniteTransition(label = "wave")
+    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(3) { i ->
+            val lift by wave.animateFloat(
+                initialValue = 0f,
+                targetValue = 0f,
+                animationSpec = infiniteRepeatable(
+                    animation = keyframes {
+                        durationMillis = WAVE_MS
+                        0f at 0
+                        -3f at WAVE_MS / 4 using FastOutSlowInEasing
+                        0f at WAVE_MS / 2 using FastOutSlowInEasing
+                    },
+                    initialStartOffset = StartOffset(i * WAVE_STEP_MS),
+                ),
+                label = "dot$i",
+            )
+            Box(
+                Modifier
+                    .offset { IntOffset(0, lift.dp.roundToPx()) }
+                    .size(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(Color.White),
+            )
         }
     }
 }
