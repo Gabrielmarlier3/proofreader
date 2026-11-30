@@ -4,6 +4,8 @@ private const val CONTEXT_WORDS = 3
 
 data class Around(val before: String, val after: String)
 
+data class Applied(val text: String, val rest: List<Issue>)
+
 // The few words before and after an issue, as the list shows them, with an ellipsis where the text goes on.
 fun around(text: String, start: Int, end: Int, words: Int = CONTEXT_WORDS): Around {
     val left = text.substring(0, start).substringAfterLast('\n')
@@ -23,4 +25,14 @@ fun applyIssues(text: String, issues: List<Issue>): String {
     return kept.asReversed().fold(text) { current, issue ->
         if (current.substring(issue.start, issue.end) != issue.original) current else current.substring(0, issue.start) + issue.suggestion + current.substring(issue.end)
     }
+}
+
+// Applies one issue and moves the others after it by the change in length, dropping those it overlaps; null when the text no longer has it.
+fun applyOne(text: String, issue: Issue, others: List<Issue>): Applied? {
+    if (issue.end > text.length || text.substring(issue.start, issue.end) != issue.original) return null
+    val shift = issue.suggestion.length - (issue.end - issue.start)
+    val rest = others
+        .filter { it != issue && (it.end <= issue.start || it.start >= issue.end) }
+        .map { if (it.start >= issue.end) it.copy(start = it.start + shift, end = it.end + shift) else it }
+    return Applied(text.substring(0, issue.start) + issue.suggestion + text.substring(issue.end), rest)
 }

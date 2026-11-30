@@ -91,13 +91,9 @@ class Shared(
         checks.set(sentence, issues)
         if (depth >= DERIVED_DEPTH || issues.size > DERIVED_ISSUES) return
         for (issue in issues) {
-            val next = sentence.substring(0, issue.start) + issue.suggestion + sentence.substring(issue.end)
-            if (next.isBlank() || checks.has(next)) continue
-            val shift = issue.suggestion.length - (issue.end - issue.start)
-            val rest = issues
-                .filter { it !== issue && (it.end <= issue.start || it.start >= issue.end) }
-                .map { if (it.start >= issue.end) it.copy(start = it.start + shift, end = it.end + shift) else it }
-            remember(next, rest, depth + 1)
+            val applied = applyOne(sentence, issue, issues) ?: continue
+            if (applied.text.isBlank() || checks.has(applied.text)) continue
+            remember(applied.text, applied.rest, depth + 1)
         }
     }
 
