@@ -1,0 +1,84 @@
+import { postCheck } from "./shared/api";
+import { loadSettings, saveSettings } from "./shared/settings";
+import type { CheckResponse, Issue, Message, Status } from "./shared/types";
+
+const cacheLimit = 500;
+const cache = new Map<string, Issue[]>();
+const controllers = new Map<string, AbortController>();
+const counts = new Map<number, Map<number, number>>();
+
+// Copies the address and the key baked at build time into the settings the first time.
+async function seed(): Promise<void> {
+  const settings = await loadSettings();
+  if (settings.serverUrl) return;
+  const baked = (await (await fetch(chrome.runtime.getURL("config.json"))).json()) as { serverUrl?: string; accessKey?: string };
+  if (baked.serverUrl) await saveSettings({ serverUrl: baked.serverUrl, accessKey: baked.accessKey ?? "" });
+}
+
+function remember(paragraph: string, issues: Issue[]): void {
+  cache.delete(paragraph);
+  cache.set(paragraph, issues);
+  while (cache.size > cacheLimit) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    cache.delete(oldest);
+  }
+}
+
+async function report(response: CheckResponse): Promise<CheckResponse> {
+  if (!response.ok && response.error === "aborted") return response;
+  const status: Status = response.ok
+    ? { error: null, at: Date.now() }
+    : { error: response.error, at: Date.now(), ...(response.resetsAt ? { resetsAt: response.resetsAt } : {}) };
+  await chrome.storage.session.set({ status });
+  return response;
+}
+
+async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
+  await seed();
+  const settings = await loadSettings();
+  if (!settings.serverUrl || !settings.accessKey) return report({ ok: false, error: "not_configured" });
+  const missing = [...new Set(paragraphs.filter((p) => !cache.has(p)))];
+  if (missing.length > 0) {
+    const controller = new AbortController();
+    controllers.set(requestId, controller);
+    try {
+      const response = await postCheck(settings.serverUrl, settings.accessKey, missing, controller.signal);
+      if (!response.ok) return report(response);
+      missing.forEach((paragraph, i) => remember(paragraph, response.paragraphs[i] ?? []));
+    } finally {
+      controllers.delete(requestId);
+    }
+  }
+  return report({ ok: true, paragraphs: paragraphs.map((p) => cache.get(p) ?? []) });
+}
+
+async function showCount(tabId: number, frameId: number, count: number): Promise<void> {
+  const frames = counts.get(tabId) ?? new Map<number, number>();
+  frames.set(frameId, count);
+  counts.set(tabId, frames);
+  const total = [...frames.values()].reduce((sum, n) => sum + n, 0);
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: "#e5484d" });
+  await chrome.action.setBadgeText({ tabId, text: total > 0 ? String(total) : "" });
+}
+
+chrome.runtime.onInstalled.addListener(() => void seed());
+chrome.runtime.onStartup.addListener(() => void seed());
+chrome.tabs.onRemoved.addListener((tabId) => counts.delete(tabId));
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+  if (change.status === "loading") counts.delete(tabId);
+});
+
+chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
+  if (message.type === "check") {
+    void check(message.requestId, message.paragraphs).then(sendResponse, () => sendResponse({ ok: false, error: "check_failed" }));
+    return true;
+  }
+  if (message.type === "abort") {
+    controllers.get(message.requestId)?.abort();
+  }
+  if (message.type === "count" && sender.tab?.id !== undefined) {
+    void showCount(sender.tab.id, sender.frameId ?? 0, message.count).catch(() => undefined);
+  }
+  return false;
+});
