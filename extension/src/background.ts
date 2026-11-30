@@ -1,20 +1,12 @@
 import { nativeRequest, type NativeReply } from "./native";
 import { postCheck } from "./shared/api";
-import { connectionOf, loadSettings, saveSettings } from "./shared/settings";
+import { connectionOf, loadSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Issue, Message, Status } from "./shared/types";
 
 const cacheLimit = 500;
 const cache = new Map<string, Issue[]>();
 const controllers = new Map<string, AbortController>();
 const counts = new Map<number, Map<number, number>>();
-
-// Copies the address and the key baked at build time into the settings the first time.
-async function seed(): Promise<void> {
-  const settings = await loadSettings();
-  if (settings.serverUrl) return;
-  const baked = (await (await fetch(chrome.runtime.getURL("config.json"))).json()) as { serverUrl?: string; accessKey?: string };
-  if (baked.serverUrl) await saveSettings({ serverUrl: baked.serverUrl, accessKey: baked.accessKey ?? "" });
-}
 
 function remember(paragraph: string, issues: Issue[]): void {
   cache.delete(paragraph);
@@ -67,7 +59,6 @@ async function sendCheck(paragraphs: string[], locale: string, signal: AbortSign
 }
 
 async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
-  await seed();
   const locale = reasonLocale();
   const key = (paragraph: string) => `${locale}\u0000${paragraph}`;
   const missing = [...new Set(paragraphs.filter((p) => !cache.has(key(p))))];
@@ -94,8 +85,6 @@ async function showCount(tabId: number, frameId: number, count: number): Promise
   await chrome.action.setBadgeText({ tabId, text: total > 0 ? String(total) : "" });
 }
 
-chrome.runtime.onInstalled.addListener(() => void seed());
-chrome.runtime.onStartup.addListener(() => void seed());
 chrome.tabs.onRemoved.addListener((tabId) => counts.delete(tabId));
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (change.status === "loading") counts.delete(tabId);

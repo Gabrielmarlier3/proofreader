@@ -1,21 +1,18 @@
 import { build } from "esbuild";
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
-const serverUrl = process.env.PROOFREADER_SERVER_URL ?? "";
-const keyFile = process.env.PROOFREADER_ACCESS_KEY_FILE ?? "";
-
-// Reads the address and the key given at build time, which never enter the repository.
-function bakedConfig() {
-  if (!serverUrl) return null;
-  const url = new URL(serverUrl);
-  const loopback = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
-  if (url.protocol !== "https:" && !loopback) throw new Error("PROOFREADER_SERVER_URL must use https, or http on the loopback for tests");
-  const origin = url.origin;
-  const accessKey = keyFile ? readFileSync(keyFile, "utf8").trim() : "";
-  return { serverUrl: origin, accessKey };
+// Reads the origins of a self-hosted server whose access is granted at install, instead of on the first save.
+function hostPermissions() {
+  const listed = (process.env.PROOFREADER_HOST_PERMISSIONS ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  return listed.map((value) => {
+    const url = new URL(value);
+    const loopback = url.protocol === "http:" && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
+    if (url.protocol !== "https:" && !loopback) throw new Error("PROOFREADER_HOST_PERMISSIONS takes https origins, or http on the loopback for tests");
+    return `${url.origin}/*`;
+  });
 }
 
-const config = bakedConfig();
+const granted = hostPermissions();
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist", { recursive: true });
 
@@ -29,10 +26,9 @@ await build({
 
 const manifest = JSON.parse(readFileSync("static/manifest.json", "utf8"));
 if (process.env.PROOFREADER_VERSION) manifest.version = process.env.PROOFREADER_VERSION;
-if (config) manifest.host_permissions = [`${config.serverUrl}/*`];
+manifest.host_permissions = granted;
 writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
-writeFileSync("dist/config.json", JSON.stringify(config ?? { serverUrl: "", accessKey: "" }) + "\n");
 for (const file of ["popup.html", "options.html", "panel.css", "icons", "_locales"]) {
   cpSync(`static/${file}`, `dist/${file}`, { recursive: true });
 }
-console.log(config ? `built dist/ for ${config.serverUrl}` : "built dist/ without a server; set it in the options page");
+console.log(granted.length ? `built dist/ with access to ${granted.join(", ")}` : "built dist/");
