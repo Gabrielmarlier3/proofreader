@@ -14,6 +14,7 @@ const focusPause = 300;
 const busyRetry = 500;
 const resultsKept = 300;
 const maxInflight = 2;
+const watchEvery = 250;
 
 interface FieldState {
   el: Field;
@@ -38,6 +39,8 @@ let alive = true;
 let lastCount = 0;
 let requests = 0;
 let applying = false;
+let watcher: ReturnType<typeof setInterval> | undefined;
+let drawnAt: DOMRect | null = null;
 
 const overlay = new Overlay({ apply, ignore, ignoreAlways, turnOffSite, openSettings, retry }, () => requestRender());
 const resizes = new ResizeObserver(() => requestRender());
@@ -162,10 +165,30 @@ function report(count: number): void {
   void send({ type: "count", count });
 }
 
+function stopWatching(): void {
+  clearInterval(watcher);
+  watcher = undefined;
+  drawnAt = null;
+}
+
+// Redraws when the field moves without any event saying so, as when the site rearranges itself or the window changes monitor.
+function watch(el: Field): void {
+  drawnAt = el.getBoundingClientRect();
+  watcher ??= setInterval(() => {
+    const state = active;
+    if (!state || !drawnAt || document.hidden) return;
+    const now = state.el.getBoundingClientRect();
+    const was = drawnAt;
+    const moved = Math.abs(now.left - was.left) > 0.5 || Math.abs(now.top - was.top) > 0.5 || Math.abs(now.width - was.width) > 0.5 || Math.abs(now.height - was.height) > 0.5;
+    if (moved) requestRender();
+  }, watchEvery);
+}
+
 function render(): void {
   const state = active;
   if (!on() || !state || !state.el.isConnected) {
     overlay.clear();
+    stopWatching();
     report(0);
     return;
   }
@@ -191,6 +214,8 @@ function render(): void {
     progress: { checked, total: worth.size, checking: state.inflight.size > 0 || (checked < worth.size && !error) },
     error,
   });
+  if (located.length > 0 || badge.kind !== "count" || overlay.listOpen) watch(state.el);
+  else stopWatching();
   report(located.length);
 }
 
@@ -391,6 +416,16 @@ document.addEventListener(
 );
 addEventListener("scroll", () => requestRender(), { capture: true, passive: true });
 addEventListener("resize", () => requestRender(), { passive: true });
+visualViewport?.addEventListener("resize", () => requestRender(), { passive: true });
+visualViewport?.addEventListener("scroll", () => requestRender(), { passive: true });
+
+function followDensity(): void {
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", () => {
+    requestRender();
+    followDensity();
+  }, { once: true });
+}
+followDensity();
 
 // Opens the list of the field being typed in, for the keyboard shortcut; only the frame that has the focus answers.
 function openListHere(): void {
