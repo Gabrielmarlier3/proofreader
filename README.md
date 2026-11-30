@@ -143,7 +143,9 @@ adb shell pm grant dev.marliere.proofreader android.permission.WRITE_SECURE_SETT
 
 - **The release build** is signed with the computer's Android debug key, which is enough for a phone of your own.
 - **Setup:** open the app, give the server's address and access key, use *Test*, then *Use Proofreader*. Samsung hides the choice of spell checker, so the app makes it with the permission granted above.
-- **After reinstalling the app, restart the phone.** Android 10 keeps a dead connection to a spell checker that was replaced, until every app using it closes.
+  - *Allow in the background* lets it check while other apps are on screen, since Android may otherwise put it to sleep or keep it off the network.
+  - The *How it is working* card says when Android last asked for a check and how the server answered, or why it failed. It keeps no text.
+- **After reinstalling or updating the app, restart the phone.** Android keeps a dead connection to a spell checker that was replaced, seen on Android 10 and 17, and nothing gets underlined until the restart.
 
 ## Development
 
