@@ -1,6 +1,7 @@
 import type { Issue } from "../shared/types";
 
 export const maxLineChars = 2000;
+const space = /\s/;
 const maxLinesPerRequest = 3;
 const maxCharsPerRequest = 1500;
 
@@ -49,13 +50,26 @@ export function pickLines(lines: Line[], caret: number | null, known: (text: str
   return picked;
 }
 
-// Places the issues known for each line at their offsets in the whole text, leaving out the ignored ones.
-export function locate(lines: Line[], results: Map<string, Issue[]>, ignored: Set<string>): Located[] {
+// The word "ignore always" adds to the dictionary for a spelling issue of one word, or null for any other issue.
+export function wordOf(issue: Pick<Issue, "kind" | "original">): string | null {
+  if (issue.kind !== "spelling") return null;
+  const word = issue.original.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+  return word !== "" && !space.test(word) ? word : null;
+}
+
+export function dictionaryKey(word: string): string {
+  return word.toLocaleLowerCase();
+}
+
+// Places the issues known for each line at their offsets in the whole text, leaving out the ignored ones and the dictionary's words.
+export function locate(lines: Line[], results: Map<string, Issue[]>, ignored: Set<string>, dictionary: Set<string> = new Set()): Located[] {
   const located: Located[] = [];
   for (const line of lines) {
     for (const issue of results.get(line.text) ?? []) {
       const key = ignoreKey(line.text, issue);
       if (ignored.has(key)) continue;
+      const word = wordOf(issue);
+      if (word !== null && dictionary.has(dictionaryKey(word))) continue;
       if (line.text.slice(issue.start, issue.end) !== issue.original) continue;
       located.push({ ...issue, line: line.text, at: line.start + issue.start, until: line.start + issue.end, key });
     }
@@ -73,7 +87,6 @@ export function afterApply(line: string, issues: Issue[], applied: Issue): { lin
   return { line: next, issues: kept };
 }
 
-const space = /\s/;
 
 // Shrinks an issue to the words that change, so the underline and the list leave out the words it kept.
 export function narrow(issue: Issue): Issue {

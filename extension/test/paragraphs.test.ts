@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, wordOf, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -57,6 +57,22 @@ describe("locate", () => {
     const located = locate(splitLines(text), results, ignored);
     expect(located.map((l) => [l.at, l.until, l.original])).toEqual([[18, 24, "amanha"]]);
     expect(text.slice(located[0]!.at, located[0]!.until)).toBe("amanha");
+  });
+});
+
+describe("the dictionary", () => {
+  it("offers a spelling issue of one word, without the punctuation around it", () => {
+    expect(wordOf({ kind: "spelling", original: "Tadashi," })).toBe("Tadashi");
+    expect(wordOf({ kind: "spelling", original: "funcionarios ate" })).toBeNull();
+    expect(wordOf({ kind: "grammar", original: "mais" })).toBeNull();
+    expect(wordOf({ kind: "spelling", original: "..." })).toBeNull();
+  });
+
+  it("hides the spelling issues of its words in any case", () => {
+    const line = "O Tadashi fez o deploy, mais tarde.";
+    const results = new Map([[line, [issue(2, 9, "Tadashi", "Tadeu"), issue(16, 23, "deploy,", "depósito,"), { ...issue(24, 28, "mais", "mas"), kind: "grammar" as const }]]]);
+    const located = locate(splitLines(line), results, new Set(), new Set(["tadashi", "deploy", "mais"]));
+    expect(located.map((l) => l.original)).toEqual(["mais"]);
   });
 });
 

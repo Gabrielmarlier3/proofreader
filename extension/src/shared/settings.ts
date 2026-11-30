@@ -4,12 +4,13 @@ import type { Connection, Status } from "./types";
 export interface Settings {
   enabled: boolean;
   disabledSites: string[];
+  dictionary: string[];
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], connection: "", serverUrl: "", accessKey: "" };
 
 // Says how checks reach claude: the local helper, unless a server was set up before the choice existed.
 export function connectionOf(settings: Pick<Settings, "connection" | "serverUrl">): Connection {

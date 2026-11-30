@@ -3,7 +3,7 @@ import type { CheckError, CheckResponse, Issue, Message } from "../shared/types"
 import { replaceInControl, replaceInEditable } from "./apply";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
 import { Overlay, type BadgeState, type Mark } from "./overlay";
-import { afterApply, locate, narrow, pickLines, splitLines, type Located } from "./paragraphs";
+import { afterApply, dictionaryKey, locate, narrow, pickLines, splitLines, type Located } from "./paragraphs";
 import { clip, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
@@ -29,6 +29,7 @@ interface FieldState {
 const host = topHost();
 const states = new WeakMap<Field, FieldState>();
 let settings: Pick<Settings, "enabled" | "disabledSites"> = { enabled: true, disabledSites: [] };
+let dictionary = new Set<string>();
 let active: FieldState | null = null;
 let frame = 0;
 let alive = true;
@@ -166,7 +167,7 @@ function render(): void {
     return;
   }
   const { text, model } = textOf(state);
-  const located = locate(splitLines(text), state.results, state.ignored);
+  const located = locate(splitLines(text), state.results, state.ignored, dictionary);
   const field = visibleBox(state.el);
   const measured = isTextControl(state.el) ? controlRects(state.el, located, overlay.scratch) : model ? editableRects(model, located) : [];
   state.marks = located.map((issue, i) => ({
@@ -291,8 +292,17 @@ chrome.runtime.onMessage.addListener((message: Message, _sender, reply) => {
   return false;
 });
 
+function learn(words: string[] | undefined): void {
+  dictionary = new Set((words ?? []).map(dictionaryKey));
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== "local" || (!changes.enabled && !changes.disabledSites)) return;
+  if (area !== "local") return;
+  if (changes.dictionary) {
+    learn(changes.dictionary.newValue as string[] | undefined);
+    requestRender();
+  }
+  if (!changes.enabled && !changes.disabledSites) return;
   settings = {
     enabled: changes.enabled ? (changes.enabled.newValue as boolean | undefined) ?? true : settings.enabled,
     disabledSites: changes.disabledSites ? (changes.disabledSites.newValue as string[] | undefined) ?? [] : settings.disabledSites,
@@ -301,8 +311,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   requestRender();
 });
 
-void chrome.storage.local.get(["enabled", "disabledSites"]).then((stored) => {
+void chrome.storage.local.get(["enabled", "disabledSites", "dictionary"]).then((stored) => {
   settings = { enabled: (stored.enabled as boolean | undefined) ?? true, disabledSites: (stored.disabledSites as string[] | undefined) ?? [] };
+  learn(stored.dictionary as string[] | undefined);
   const field = on() ? resolveField(document.activeElement) : null;
   if (field) activate(field);
   requestRender();
