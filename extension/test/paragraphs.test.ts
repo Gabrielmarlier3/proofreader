@@ -30,7 +30,8 @@ describe("pickLines", () => {
   const lines = splitLines("Primeira linha aqui\nSegunda linha aqui\nTerceira linha aqui");
 
   it("starts with the line under the caret and leaves out known lines", () => {
-    expect(pickLines(lines, 45, () => false)).toEqual(["Terceira linha aqui", "Segunda linha aqui", "Primeira linha aqui"]);
+    expect(pickLines(lines, 45, () => false)).toEqual(["Terceira linha aqui", "Segunda linha aqui"]);
+    expect(pickLines(lines, 45, (line) => line.startsWith("Terceira") || line.startsWith("Segunda"))).toEqual(["Primeira linha aqui"]);
     expect(pickLines(lines, 0, (line) => line.startsWith("Segunda"))).toEqual(["Primeira linha aqui", "Terceira linha aqui"]);
   });
 
@@ -38,9 +39,9 @@ describe("pickLines", () => {
     expect(pickLines(splitLines("Mesma frase aqui\nMesma frase aqui"), null, () => false)).toEqual(["Mesma frase aqui"]);
   });
 
-  it("stops at eight sentences or 1500 characters per request, but always takes one", () => {
+  it("stops at two sentences or 1500 characters per request, but always takes one", () => {
     const many = splitLines(Array.from({ length: 12 }, (_, i) => `Linha número ${i}`).join("\n"));
-    expect(pickLines(many, null, () => false)).toHaveLength(8);
+    expect(pickLines(many, null, () => false)).toHaveLength(2);
     const long = splitLines(["a".repeat(1400), "b".repeat(1400)].map((t) => `Palavra ${t}`).join("\n"));
     expect(pickLines(long, null, () => false)).toHaveLength(1);
     expect(pickLines(splitLines(`Texto ${"c".repeat(1900)}`), null, () => false)).toHaveLength(1);

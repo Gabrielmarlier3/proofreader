@@ -2,7 +2,7 @@ import type { Issue } from "../shared/types";
 
 export const maxLineChars = 2000;
 const space = /\s/;
-const maxUnitsPerRequest = 8;
+const maxUnitsPerRequest = 2;
 const maxCharsPerRequest = 1500;
 const shortestSentence = 3;
 const sentencesKept = 2000;

@@ -13,7 +13,7 @@ const sentencePause = 250;
 const focusPause = 300;
 const busyRetry = 500;
 const resultsKept = 300;
-const maxInflight = 2;
+const maxInflight = 3;
 const watchEvery = 250;
 
 interface FieldState {
