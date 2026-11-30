@@ -1,0 +1,10 @@
+{
+  "loggedIn": false,
+  "authMethod": "none",
+  "apiProvider": "firstParty",
+  "analyticsDisabled": false,
+  "projectsDirectory": "/home/someone/.claude/projects",
+  "configDirectory": "/home/someone/.claude",
+  "loginExpiresAt": null,
+  "consoleProfileSignInOffered": true
+}
