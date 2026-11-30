@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, ignoreKey, locate, narrow, openUnit, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -159,5 +159,23 @@ describe("splitSentences", () => {
     const results = new Map([["Eu vou amanha com os menino.", [issue(7, 13, "amanha", "amanhã")]]]);
     const [located] = locate(splitSentences(text), results, new Set());
     expect(text.slice(located!.at, located!.until)).toBe("amanha");
+  });
+});
+
+describe("openUnit", () => {
+  const units = splitSentences("Eu vou na praia amanha. Depois a gente voltamos");
+
+  it("holds back the sentence being typed, but not one just finished", () => {
+    expect(openUnit(units, 47)?.text).toBe("Depois a gente voltamos");
+    expect(openUnit(units, 30)?.text).toBe("Depois a gente voltamos");
+    expect(openUnit(units, 23)).toBeNull();
+    expect(openUnit(units, 10)?.text).toBe("Eu vou na praia amanha.");
+    expect(openUnit(units, null)).toBeNull();
+  });
+
+  it("lets pickLines send the finished sentence while the open one waits", () => {
+    const held = openUnit(units, 47);
+    expect(pickLines(units, 47, () => false, held)).toEqual(["Eu vou na praia amanha."]);
+    expect(pickLines(units, 47, () => false)).toEqual(["Depois a gente voltamos", "Eu vou na praia amanha."]);
   });
 });

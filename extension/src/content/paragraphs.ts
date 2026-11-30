@@ -78,10 +78,20 @@ export function ignoreKey(line: string, issue: Pick<Issue, "start" | "original">
   return `${line}\u0000${issue.start}\u0000${issue.original}`;
 }
 
-// Chooses the sentences still unknown to send next, starting with the one under the caret.
-export function pickLines(lines: Line[], caret: number | null, known: (text: string) => boolean): string[] {
+// The sentence being typed: the one under the caret, unless the caret sits right after the end of a finished one.
+export function openUnit(units: Unit[], caret: number | null): Unit | null {
+  if (caret === null) return null;
+  const unit = units.find((u) => caret >= u.start && caret <= u.start + u.text.length);
+  if (!unit) return null;
+  return unit.closed && caret === unit.start + unit.text.length ? null : unit;
+}
+
+// Chooses the sentences still unknown to send next, starting with the one under the caret and leaving out the one held back.
+export function pickLines(lines: Line[], caret: number | null, known: (text: string) => boolean, held: Line | null = null): string[] {
   const near = (line: Line) => (caret === null ? 0 : caret < line.start ? line.start - caret : Math.max(0, caret - (line.start + line.text.length)));
-  const candidates = lines.filter((l) => worthChecking(l.text) && !known(l.text)).sort((a, b) => near(a) - near(b));
+  const candidates = lines
+    .filter((l) => worthChecking(l.text) && !known(l.text) && !(held && l.start === held.start && l.text === held.text))
+    .sort((a, b) => near(a) - near(b));
   const picked: string[] = [];
   let chars = 0;
   for (const line of candidates) {

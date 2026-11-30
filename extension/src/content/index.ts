@@ -5,11 +5,12 @@ import { applyEdits, planApply, planUndo, type Edit } from "./edits";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
-import { afterApply, dictionaryKey, locate, narrow, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
+import { afterApply, dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
 const typingPause = 1000;
+const sentencePause = 250;
 const focusPause = 300;
 const busyRetry = 500;
 const resultsKept = 300;
@@ -129,8 +130,13 @@ async function runCheck(state: FieldState): Promise<void> {
     return;
   }
   const known = (line: string) => state.results.has(line) || [...state.inflight.values()].some((sent) => sent.has(line));
-  const picked = pickLines(lines, caretOf(state), known);
+  const caret = caretOf(state);
+  const waited = Date.now() - state.lastInput;
+  const open = waited < typingPause ? openUnit(lines, caret) : null;
+  const held = open && worthChecking(open.text) && !known(open.text) ? open : null;
+  const picked = pickLines(lines, caret, known, held);
   if (picked.length === 0) {
+    if (held) schedule(state, typingPause - waited);
     requestRender();
     return;
   }
@@ -138,7 +144,8 @@ async function runCheck(state: FieldState): Promise<void> {
   const id = `${Date.now().toString(36)}-${requests}-${Math.random().toString(36).slice(2)}`;
   state.inflight.set(id, new Set(picked));
   requestRender();
-  if (state.inflight.size < maxInflight && pickLines(lines, null, known).length > 0) schedule(state, 0);
+  if (state.inflight.size < maxInflight && pickLines(lines, null, known, held).length > 0) schedule(state, 0);
+  else if (held) schedule(state, typingPause - waited);
   const asked = setup;
   const response = await send<CheckResponse>({ type: "check", requestId: id, paragraphs: picked });
   state.inflight.delete(id);
@@ -146,7 +153,7 @@ async function runCheck(state: FieldState): Promise<void> {
     picked.forEach((line, i) => state.results.set(line, (response.paragraphs[i] ?? []).map(narrow)));
     state.error = null;
     prune(state, present);
-    if (Date.now() - state.lastInput >= typingPause) schedule(state, 100);
+    schedule(state, 100);
   } else if (response && response.error !== "aborted" && asked === setup) {
     state.error = response.error;
     state.errorSetup = asked;
@@ -387,7 +394,7 @@ document.addEventListener(
     if (!state) return;
     state.model = null;
     state.lastInput = Date.now();
-    schedule(state, typingPause);
+    schedule(state, sentencePause);
     overlay.hideCard();
     if (!applying) overlay.typed();
     requestRender();
