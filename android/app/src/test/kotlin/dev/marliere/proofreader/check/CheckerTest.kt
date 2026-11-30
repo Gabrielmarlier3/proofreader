@@ -130,6 +130,28 @@ class CheckerTest {
     }
 
     @Test
+    fun aSentenceCheckedBeforeItsPeriodIsNotAskedAgain() {
+        val checker = Checker(Shared({ answer(it) }), pause = 30)
+        checker.issues("Eu vou na praia amanha com os amigos", wait = 2_000)
+        Thread.sleep(200)
+        val finished = checker.issues("Eu vou na praia amanha com os amigos. Depois", wait = 2_000)
+        assertEquals(listOf(16), finished.map { it.start })
+        assertEquals(listOf(listOf("Eu vou na praia amanha com os amigos")), asked)
+    }
+
+    @Test
+    fun aFinishedSentenceWaitsOnItsVersionWithoutPeriodAlreadyOnItsWay() {
+        val gate = CountDownLatch(1)
+        val checker = Checker(Shared({ s -> gate.await(2, TimeUnit.SECONDS); answer(s) }), pause = 10)
+        checker.issues("Eu vou na praia amanha com os amigos", wait = 50)
+        Thread.sleep(100)
+        Thread { Thread.sleep(200); gate.countDown() }.start()
+        val finished = checker.issues("Eu vou na praia amanha com os amigos. Depois", wait = 2_000)
+        assertEquals(listOf(16), finished.map { it.start })
+        assertEquals(1, asked.size)
+    }
+
+    @Test
     fun everythingChecksTheLastSentenceToo() {
         val checker = Checker(Shared({ answer(it) }))
         val found = checker.issues("Tudo certo. Volto amanha cedo", wait = 2_000, everything = true)

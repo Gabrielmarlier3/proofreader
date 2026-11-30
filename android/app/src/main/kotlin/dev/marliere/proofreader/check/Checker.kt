@@ -12,6 +12,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 private const val SENTENCES_PER_REQUEST = 8
+private val ending = Regex("[.!?…]+[\"'”’)\\]»]*$")
 private val firstBreak = Regex("[.!?…]+[\"'”’)\\]»]*\\s+")
 private const val CHARS_PER_REQUEST = 1500
 private const val DERIVED_DEPTH = 4
@@ -36,6 +37,9 @@ class Shared(
     @Volatile
     var lastFailure: CheckResult.Failed? = null
         private set
+
+    // What is on its way for a sentence, to wait on it instead of asking again.
+    fun pending(sentence: String): Future<*>? = inflight[sentence]
 
     // Forgets a recent failure, for a check the person asked for or a server just set up.
     fun retryNow() {
@@ -118,7 +122,10 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         val (skip, head) = if (everything) 0 to emptyList() else leadingFragment(text)
         val sentences = splitSentences(text.substring(skip)).map { it.copy(start = it.start + skip) }.filter { worthChecking(it.text) }
         val open = if (everything) null else sentences.lastOrNull()?.takeIf { !it.closed }
-        await(shared.request(sentences.filter { it != open }.map { it.text }), wait)
+        val finished = sentences.filter { it != open }.map { it.text }
+        await(finished.mapNotNull { withoutEnding(it)?.let(shared::pending) }, wait)
+        finished.forEach(::reuseWithoutEnding)
+        await(shared.request(finished), wait)
         schedule(open?.text)
         return head + sentences.flatMap { sentence ->
             val found = if (sentence == open) closestTo(sentence.text) else shared.checks.get(sentence.text).orEmpty()
@@ -134,6 +141,15 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         val issues = tailOf(fragment) ?: return 0 to emptyList()
         return end.range.last + 1 to issues.map { it.copy(start = it.start + lead, end = it.end + lead) }
     }
+
+    // A finished sentence checked before its period was typed takes the issues found then, which all lie before the period.
+    private fun reuseWithoutEnding(sentence: String) {
+        if (shared.checks.has(sentence)) return
+        val before = withoutEnding(sentence) ?: return
+        shared.checks.get(before)?.let { shared.checks.set(sentence, it) }
+    }
+
+    private fun withoutEnding(sentence: String): String? = sentence.replace(ending, "").takeIf { it != sentence && it.isNotBlank() }
 
     // The issues known for the sentence being typed: its own, or those of the closest version checked, a word shorter or with its period.
     private fun closestTo(text: String): List<Issue> {
