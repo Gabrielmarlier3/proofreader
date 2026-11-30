@@ -72,3 +72,33 @@ export function afterApply(line: string, issues: Issue[], applied: Issue): { lin
     .map((i) => (i.start >= applied.end ? { ...i, start: i.start + shift, end: i.end + shift } : i));
   return { line: next, issues: kept };
 }
+
+const space = /\s/;
+
+// Shrinks an issue to the words that change, so the underline and the list leave out the words it kept.
+export function narrow(issue: Issue): Issue {
+  const from = issue.original;
+  const to = issue.suggestion;
+  let head = 0;
+  while (head < from.length && head < to.length && from[head] === to[head]) head += 1;
+  while (head > 0 && !space.test(from[head - 1]!)) head -= 1;
+  let tail = 0;
+  while (tail < from.length - head && tail < to.length - head && from[from.length - 1 - tail] === to[to.length - 1 - tail]) tail += 1;
+  while (tail > 0 && !space.test(from[from.length - tail]!)) tail -= 1;
+  if (head === 0 && tail === 0) return issue;
+  const original = from.slice(head, from.length - tail);
+  if (original.trim() === "") return issue;
+  return { ...issue, start: issue.start + head, end: issue.end - tail, original, suggestion: to.slice(head, to.length - tail) };
+}
+
+// The few words before and after an issue, as the list shows them, with an ellipsis where the line goes on.
+export function around(line: string, start: number, end: number, words = 3): { before: string; after: string } {
+  const left = line.slice(0, start);
+  const right = line.slice(end);
+  const before = left.match(new RegExp(`(?:\\S+\\s+){0,${words}}\\S*$`))?.[0] ?? "";
+  const after = right.match(new RegExp(`^\\S*(?:\\s+\\S+){0,${words}}`))?.[0] ?? "";
+  return {
+    before: before.length < left.trimStart().length ? `…${before}` : before,
+    after: after.length < right.trimEnd().length ? `${after}…` : after,
+  };
+}

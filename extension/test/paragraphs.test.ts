@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, ignoreKey, locate, pickLines, splitLines, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -83,5 +83,35 @@ describe("afterApply", () => {
     const removal = afterApply("fim,, do texto", shorter, shorter[0]!);
     expect(removal.line).toBe("fim, do texto");
     expect(removal.issues).toEqual([issue(8, 13, "texto", "Texto")]);
+  });
+});
+
+describe("narrow", () => {
+  it("keeps only the words that change", () => {
+    const line = "Ontem a gente voltamos pra casa";
+    const wide = issue(6, 22, "a gente voltamos", "a gente voltou");
+    const narrowed = narrow(wide);
+    expect(narrowed).toMatchObject({ start: 14, end: 22, original: "voltamos", suggestion: "voltou" });
+    expect(line.slice(narrowed.start, narrowed.end)).toBe(narrowed.original);
+    expect(narrow(issue(0, 15, "os dados estava", "os dados estavam"))).toMatchObject({ start: 9, end: 15, original: "estava", suggestion: "estavam" });
+    expect(narrow(issue(0, 14, "o menino feliz", "os meninos feliz"))).toMatchObject({ start: 0, end: 8, original: "o menino", suggestion: "os meninos" });
+  });
+
+  it("leaves alone an issue whose words all change or that only adds words", () => {
+    const whole = issue(0, 27, "por que eu precisava compra", "porque eu precisava comprar");
+    expect(narrow(whole)).toBe(whole);
+    const punctuation = issue(2, 12, "relatório,", "relatório");
+    expect(narrow(punctuation)).toBe(punctuation);
+    expect(narrow(issue(0, 6, "a casa", "a nova casa"))).toMatchObject({ start: 2, end: 6, original: "casa", suggestion: "nova casa" });
+  });
+});
+
+describe("around", () => {
+  it("shows up to three words on each side, with an ellipsis where the line goes on", () => {
+    const line = "Ontem eu fui no mercado com a minha irmã, mais quando agente chegou lá já estava fechado.";
+    const at = line.indexOf("mais");
+    expect(around(line, at, at + 4)).toEqual({ before: "…a minha irmã, ", after: " quando agente chegou…" });
+    expect(around("Fazem três semanas", 0, 5)).toEqual({ before: "", after: " três semanas" });
+    expect(around("o serviço estava pessimo.", 17, 24)).toEqual({ before: "o serviço estava ", after: "." });
   });
 });

@@ -3,7 +3,7 @@ import type { CheckError, CheckResponse, Issue, Message } from "../shared/types"
 import { replaceInControl, replaceInEditable } from "./apply";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
 import { Overlay, type BadgeState, type Mark } from "./overlay";
-import { afterApply, locate, pickLines, splitLines, type Located } from "./paragraphs";
+import { afterApply, locate, narrow, pickLines, splitLines, type Located } from "./paragraphs";
 import { clip, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
@@ -132,7 +132,7 @@ async function runCheck(state: FieldState): Promise<void> {
   const response = await send<CheckResponse>({ type: "check", requestId: id, paragraphs: picked });
   state.inflight.delete(id);
   if (response?.ok) {
-    picked.forEach((line, i) => state.results.set(line, response.paragraphs[i] ?? []));
+    picked.forEach((line, i) => state.results.set(line, (response.paragraphs[i] ?? []).map(narrow)));
     state.error = null;
     prune(state, present);
     if (Date.now() - state.lastInput >= typingPause) schedule(state, 100);
