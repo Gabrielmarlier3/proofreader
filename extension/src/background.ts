@@ -1,6 +1,7 @@
+import { nativeRequest, type NativeReply } from "./native";
 import { postCheck } from "./shared/api";
-import { loadSettings, saveSettings } from "./shared/settings";
-import type { CheckResponse, Issue, Message, Status } from "./shared/types";
+import { connectionOf, loadSettings, saveSettings } from "./shared/settings";
+import type { CheckError, CheckResponse, Issue, Message, Status } from "./shared/types";
 
 const cacheLimit = 500;
 const cache = new Map<string, Issue[]>();
@@ -34,23 +35,54 @@ async function report(response: CheckResponse): Promise<CheckResponse> {
   return response;
 }
 
+// The language the reasons are written in: Portuguese for a Portuguese browser, English otherwise.
+function reasonLocale(): string {
+  return chrome.i18n.getUILanguage().toLowerCase().startsWith("pt") ? "pt-BR" : "en";
+}
+
+function fromNative(reply: NativeReply): CheckResponse {
+  if (reply.ok && reply.paragraphs) return { ok: true, paragraphs: reply.paragraphs.map((p) => p.issues ?? []) };
+  const error = reply.error ?? "check_failed";
+  return reply.resets_at ? { ok: false, error, resetsAt: reply.resets_at } : { ok: false, error };
+}
+
+// Turns a failed local check into a precise reason when the helper says claude is not signed in to a subscription.
+async function explainLocalFailure(response: CheckResponse): Promise<CheckResponse> {
+  if (response.ok || response.error !== "check_failed") return response;
+  const reply = await nativeRequest({ type: "status" });
+  const login = reply.status?.login;
+  let error: CheckError = "check_failed";
+  if (login && !login.loggedIn) error = "not_logged_in";
+  else if (login && login.authMethod !== "claude.ai") error = "no_subscription";
+  return { ok: false, error };
+}
+
+async function sendCheck(paragraphs: string[], locale: string, signal: AbortSignal): Promise<CheckResponse> {
+  const settings = await loadSettings();
+  if (connectionOf(settings) === "server") {
+    if (!settings.serverUrl || !settings.accessKey) return { ok: false, error: "not_configured" };
+    return postCheck(settings.serverUrl, settings.accessKey, paragraphs, locale, signal);
+  }
+  return explainLocalFailure(fromNative(await nativeRequest({ type: "check", paragraphs, locale }, signal)));
+}
+
 async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
   await seed();
-  const settings = await loadSettings();
-  if (!settings.serverUrl || !settings.accessKey) return report({ ok: false, error: "not_configured" });
-  const missing = [...new Set(paragraphs.filter((p) => !cache.has(p)))];
+  const locale = reasonLocale();
+  const key = (paragraph: string) => `${locale}\u0000${paragraph}`;
+  const missing = [...new Set(paragraphs.filter((p) => !cache.has(key(p))))];
   if (missing.length > 0) {
     const controller = new AbortController();
     controllers.set(requestId, controller);
     try {
-      const response = await postCheck(settings.serverUrl, settings.accessKey, missing, controller.signal);
+      const response = await sendCheck(missing, locale, controller.signal);
       if (!response.ok) return report(response);
-      missing.forEach((paragraph, i) => remember(paragraph, response.paragraphs[i] ?? []));
+      missing.forEach((paragraph, i) => remember(key(paragraph), response.paragraphs[i] ?? []));
     } finally {
       controllers.delete(requestId);
     }
   }
-  return report({ ok: true, paragraphs: paragraphs.map((p) => cache.get(p) ?? []) });
+  return report({ ok: true, paragraphs: paragraphs.map((p) => cache.get(key(p)) ?? []) });
 }
 
 async function showCount(tabId: number, frameId: number, count: number): Promise<void> {
@@ -76,6 +108,10 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
   }
   if (message.type === "abort") {
     controllers.get(message.requestId)?.abort();
+  }
+  if (message.type === "helper-status") {
+    void nativeRequest({ type: "status" }).then(sendResponse);
+    return true;
   }
   if (message.type === "count" && sender.tab?.id !== undefined) {
     void showCount(sender.tab.id, sender.frameId ?? 0, message.count).catch(() => undefined);

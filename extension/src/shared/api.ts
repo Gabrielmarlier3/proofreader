@@ -18,13 +18,13 @@ export function interpret(status: number, body: unknown): CheckResponse {
 }
 
 // Sends the paragraphs to the server, telling an abandoned request apart from an unreachable server.
-export async function postCheck(serverUrl: string, accessKey: string, paragraphs: string[], signal: AbortSignal): Promise<CheckResponse> {
+export async function postCheck(serverUrl: string, accessKey: string, paragraphs: string[], locale: string, signal: AbortSignal): Promise<CheckResponse> {
   let response: Response;
   try {
     response = await fetch(new URL("/v1/check", serverUrl), {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessKey}` },
-      body: JSON.stringify({ paragraphs }),
+      body: JSON.stringify({ paragraphs, locale }),
       signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]),
       credentials: "omit",
       cache: "no-store",

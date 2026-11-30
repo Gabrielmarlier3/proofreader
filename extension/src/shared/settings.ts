@@ -1,13 +1,20 @@
-import type { CheckError, Status } from "./types";
+import type { CheckError, Connection, Status } from "./types";
 
 export interface Settings {
   enabled: boolean;
   disabledSites: string[];
+  connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], connection: "", serverUrl: "", accessKey: "" };
+
+// Says how checks reach claude: the local helper, unless a server was set up before the choice existed.
+export function connectionOf(settings: Pick<Settings, "connection" | "serverUrl">): Connection {
+  if (settings.connection) return settings.connection;
+  return settings.serverUrl ? "server" : "local";
+}
 
 // Reads the settings, filling what was never saved with the defaults.
 export async function loadSettings(): Promise<Settings> {
@@ -32,6 +39,11 @@ const messages: Record<CheckError, string> = {
   billing_guard: "O servidor parou de corrigir porque o uso saiu da assinatura. Veja os logs do servidor.",
   check_failed: "O servidor não conseguiu corrigir agora.",
   aborted: "A correção foi cancelada.",
+  helper_missing: "O ajudante do Proofreader não está instalado neste computador. Baixe e rode o instalador.",
+  helper_forbidden: "O ajudante instalado não reconhece esta extensão. Rode o instalador de novo.",
+  helper_crashed: "O ajudante do Proofreader parou. Ele abre de novo na próxima correção.",
+  not_logged_in: "O Claude Code não está logado. Rode claude no terminal e entre com a sua conta do Claude.",
+  no_subscription: "O Claude Code está logado sem a assinatura do Claude. Rode claude, use /login e entre com a conta do Claude.",
 };
 
 // Describes the last check in Portuguese for the popup, the options page and the field badge.
