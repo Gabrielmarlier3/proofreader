@@ -9,7 +9,7 @@ import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
 
-private const val WAIT_FOR_SERVER = 4_000L
+private const val WAIT_FOR_SERVER = 10_000L
 
 // Android's spell checker for every app that asks the system one: it underlines what the server finds in each sentence.
 class ProofreaderSpellChecker : SpellCheckerService() {
