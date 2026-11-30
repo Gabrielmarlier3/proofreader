@@ -152,6 +152,14 @@ class CheckerTest {
     }
 
     @Test
+    fun aRequestThatThrowsBecomesAFailureInsteadOfVanishing() {
+        val shared = Shared({ throw SecurityException("no permission") })
+        val found = Checker(shared).issues("Eu vou na praia amanha. Tudo certo por aqui.", wait = 1_000)
+        assertTrue(found.isEmpty())
+        assertEquals("check_failed", shared.lastFailure?.error)
+    }
+
+    @Test
     fun everythingChecksTheLastSentenceToo() {
         val checker = Checker(Shared({ answer(it) }))
         val found = checker.issues("Tudo certo. Volto amanha cedo", wait = 2_000, everything = true)

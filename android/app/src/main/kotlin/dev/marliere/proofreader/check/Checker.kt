@@ -62,7 +62,12 @@ class Shared(
 
     private fun run(batch: List<String>) {
         try {
-            when (val result = fetch(batch)) {
+            val result = try {
+                fetch(batch)
+            } catch (_: RuntimeException) {
+                CheckResult.Failed("check_failed")
+            }
+            when (result) {
                 is CheckResult.Ok -> {
                     batch.forEachIndexed { i, sentence ->
                         val found = result.sentences.getOrNull(i).orEmpty()
