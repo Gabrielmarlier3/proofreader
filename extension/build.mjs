@@ -28,6 +28,7 @@ await build({
 });
 
 const manifest = JSON.parse(readFileSync("static/manifest.json", "utf8"));
+if (process.env.PROOFREADER_VERSION) manifest.version = process.env.PROOFREADER_VERSION;
 if (config) manifest.host_permissions = [`${config.serverUrl}/*`];
 writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 writeFileSync("dist/config.json", JSON.stringify(config ?? { serverUrl: "", accessKey: "" }) + "\n");

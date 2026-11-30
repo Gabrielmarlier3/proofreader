@@ -4,3 +4,5 @@ server/agent_live_*
 extension/node_modules/
 extension/dist/
 extension/test-results/
+/dist/
+server/cmd/proofreader/*.syso
