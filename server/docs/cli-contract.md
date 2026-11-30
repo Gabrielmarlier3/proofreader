@@ -7,7 +7,7 @@ The command, from `internal/agent/agent.go`:
 ```
 claude -p --input-format stream-json --output-format stream-json --verbose
   --model <haiku|sonnet> --effort low --tools ""
-  --permission-mode dontAsk --permission-prompts none --restricted
+  --permission-mode dontAsk --permission-prompts none --restricted --safe-mode
   --strict-mcp-config --disable-slash-commands --no-session-persistence
   --json-schema <prompts/edits.schema.json> --system-prompt <prompts/proofread.md>
 ```
@@ -25,6 +25,8 @@ claude -p --input-format stream-json --output-format stream-json --verbose
 | The prompt alone did not stop Haiku from flagging chat abbreviations or from writing reasons in English. The descriptions in the schema fixed both for mixed paragraphs; a paragraph only in English still got reasons in English until the last line of the prompt said who reads them. | Runs of the same six paragraphs before and after the descriptions, and of three English paragraphs before and after the last line. |
 | With `reason_language` in the message, named in the schema description and in the last line of the prompt, reasons follow it whatever the language of the paragraph: English reasons for Portuguese text and Portuguese reasons for English text. | Live test with both crossings. |
 | `--bare` cannot be used: it never reads an OAuth token. | `claude --help`. |
+| `--safe-mode` works in print mode with a subscription login: `init` still reports `apiKeySource: none` and the model asked for, and only built-in plugins remain. | Live run on 2.1.332. |
+| `claude auth status --json` prints `loggedIn`, `authMethod` (`claude.ai` for a subscription, `none` signed out), `configDirectory` and `subscriptionType`, exits 1 when signed out, and spends no usage. | Run signed in and with an empty config directory, kept trimmed in `testdata/claude-auth-status-*.json`. |
 | Closing stdin ends the process with exit code 0. | Every probe run. |
 
 `rate_limit_event`, `isUsingOverage` and the usage limit are read the same way as in alexa-bridge, whose `docs/cli-contract.md` records what was and was not observed.

@@ -1,15 +1,16 @@
 # proofreader
 
-Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go service (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. `README.md` describes the flow.
+Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. `README.md` describes the flow.
 
 ## Restrictions
 
 - Run the build and the tests of the part you changed when finished.
 - Builds and tests never use more than half of the machine. The `Makefile` of `server/` sets `GOMAXPROCS`, `go build -p` and `go test -p`; the extension runs vitest with half of the cores and `npm ci --maxsockets 4`.
-- Everything written to this repository is in English. The text the person sees in the extension (popup, options, cards) is in Brazilian Portuguese, and so are the reasons claude writes.
-- `server/internal/agent` is the only package that starts `claude`. Its environment is listed by hand and never inherited, because an API key in it would bill outside the subscription.
+- Everything written to this repository is in English. The text the person sees in the extension comes from `extension/static/_locales/en` and `_locales/pt_BR` through `chrome.i18n`; a new text gets both. The installer's messages are in both languages too, and the reasons claude writes follow the browser's language.
+- `server/internal/agent` is the only package that starts `claude` for a check. On a server its environment is listed by hand; on a person's computer it is the session's environment passed through `agent.SessionEnv`, which drops every variable that signs in or bills another way. Never pass an environment that skipped one of the two.
+- Code that differs per system lives in `_linux.go`, `_unix.go` and `_windows.go` files; `GOOS=windows go vet ./...` must pass.
 - The model is `haiku` or `sonnet`. Never a Fable model and never fast mode: both bill usage credits in print mode.
-- Nothing about a host lives in this repository: no address, token or access key. The address and the key reach the extension at build time, into `extension/dist/`, which git ignores. Deployment files live with the server.
+- Nothing about a host lives in this repository: no address, token or access key. A person types a server's address and key in the options page. Deployment files live with the server.
 - Fixture data is real: a `claude` stream used in a test is a captured one, trimmed and with identifiers replaced.
 - The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors.
 - No comment in the code besides one short line stating the purpose of a function, type or package.

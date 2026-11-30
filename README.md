@@ -1,48 +1,95 @@
-# proofreader
+# Proofreader
 
-Grammar checker for the browser in the spirit of LanguageTool: while you type in any site, the paragraphs that changed go to Claude Haiku, and the errors come back underlined with a suggestion and a short reason in Brazilian Portuguese. It runs on a Claude subscription through `claude -p`, never on a paid API key.
+Grammar checking in the browser, in the spirit of LanguageTool: while you type on any site, the paragraphs you changed go to Claude Haiku, and the errors come back underlined, each with a suggestion and a short reason. It runs on **your own Claude subscription** through the official Claude Code, never on a paid API key.
 
-Personal use only: the extension is loaded unpacked and never published, because routing other people's text through a subscription login is against its terms.
+It checks Brazilian Portuguese and English. The extension speaks English or Portuguese, after the browser's language, and the reasons come in that language too.
 
-## How a check flows
+Proofreader is an independent project, not made or endorsed by Anthropic.
+
+## How it reaches Claude
+
+A browser extension cannot use a Claude subscription by itself: the subscription login only works inside Claude Code. So Proofreader has two parts:
+
+- **The extension** (`extension/`) reads the fields you type in and draws the underlines, the card of one issue and the list of all of them.
+- **The helper** (`server/`, one Go binary) runs the official `claude -p` with Haiku and answers the extension. It runs in one of two ways:
+  - **On this computer** (the default): the browser starts the helper through native messaging, and the helper uses the Claude Code login you already have. Nothing listens on the network.
+  - **On a server of your own**: `proofreader serve` answers HTTPS requests that carry an access key, for all your devices.
 
 ```
-field → content script → service worker → POST /v1/check → pool → claude -p (Haiku, no tools, JSON Schema)
+field → content script → service worker → native messaging (or HTTPS) → helper → claude -p (Haiku, no tools, JSON Schema)
 ```
 
-- **Content script** (`extension/src/content`): reads textareas, text inputs and contenteditable hosts. It never reads password, e-mail, number, phone, URL, card or one-time-code fields, read-only fields or code editors (CodeMirror, Monaco, Ace). After one second without typing it sends the lines that changed, the one under the caret first: at most three lines or 1500 characters per request, and two requests at a time, so a long pasted text gets underlined bit by bit. Underlines, the badge of the field, the card of one issue and the list of all of them live in a closed shadow root that never takes focus from the field. "Aplicar" goes through `execCommand("insertText")`, so Ctrl+Z and page frameworks see it as typing.
-- **Service worker** (`extension/src/background.ts`): keeps the address and the key, caches the issues of each paragraph, cancels a request whose lines no longer exist, and shows the count on the toolbar icon.
-- **Server** (`server/`): checks the bearer key, caps checks per hour, and hands the paragraphs to a `claude` process that was started ahead of time. Each process serves one check and is closed, so no context leaks from one text to another. The excerpt claude marks must really be in the paragraph; the server places it in UTF-16 offsets, the unit of JavaScript strings, and drops overlaps and anything it cannot find.
+## Install on Windows or Linux
 
-## Subscription only
+macOS is not supported yet.
 
-- `claude` receives exactly the environment listed in `server/cmd/proofreader/main.go`, never the one of the parent process, so an `ANTHROPIC_API_KEY` cannot reach it.
-- The model is `haiku` or `sonnet`. Fable models and fast mode bill usage credits in print mode and cannot be configured.
-- Each check is verified on the stream: the key source must be `none`, the model must be the configured one, and the check must not be billed as usage beyond the plan. Otherwise the server refuses every check until it restarts.
-- `CHECKS_PER_HOUR` caps how much of the plan the extension can use.
+1. **Claude Code**, signed in with your Claude account (Pro or Max). Install it from https://code.claude.com/docs/en/setup, run `claude` once and sign in.
+2. **The helper**, from the release assets:
+   - **Windows:** download `proofreader-<version>-windows-amd64.exe` (or `-arm64.exe`) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
+     - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;
+     - with Smart App Control turned on, Windows 11 blocks unsigned programs and offers no way around it.
+   - **Linux:** extract `proofreader-<version>-linux-amd64.tar.gz` (or `-arm64`) and run `./proofreader install`. It puts the binary in `~/.local/bin`.
+     - Browsers installed as Flatpak or Snap cannot start a native helper, and the installer names the ones it finds. The Chromium that Ubuntu installs by default is a Snap.
+3. **The extension:**
+   1. extract `proofreader-<version>-extension.zip`;
+   2. open the extensions page of the browser (`chrome://extensions`, `brave://extensions`, `edge://extensions`) and turn on developer mode;
+   3. choose *Load unpacked* and pick the extracted folder.
 
-## Server
+   Reload the tabs that were already open. The options page tells whether the helper is ready.
 
-### API
+The installer finds Claude Code by itself, because a browser does not see the PATH of your terminal. When Claude Code keeps its login in a folder other than `~/.claude`, pass it with `--claude-config-dir`, or run the installer where `CLAUDE_CONFIG_DIR` is set. It registers the helper for Chrome, Chromium, Brave, Edge and Vivaldi:
+- **Linux:** one manifest in the folder of each browser you have run, `~/.config/<browser>/NativeMessagingHosts`.
+- **Windows:** one key, `HKCU\Software\Google\Chrome\NativeMessagingHosts`, which all of them read.
+
+| Command | What it does |
+|---|---|
+| `proofreader install [--claude PATH] [--claude-config-dir DIR] [--quiet]` | Installs for this user and registers the helper; on Windows, opening the exe does the same |
+| `proofreader status` | Shows where the helper is, which browsers know it and which Claude login it uses |
+| `proofreader uninstall [--quiet]` | Removes everything install wrote; on Windows also from *Installed apps* |
+| `proofreader serve` | Runs the HTTP server, configured by environment variables (below) |
+| `proofreader version` | Prints the version |
+
+## What it reads and sends
+
+- **Fields it reads:** textareas, text inputs and editable areas such as the editors of Gmail, Slack or WhatsApp Web.
+  - It never reads password, e-mail, number, phone, URL, card or one-time-code fields, read-only fields or code editors (CodeMirror, Monaco, Ace).
+  - Google Docs draws its text on a canvas and is not supported.
+- **When it sends:** after one second without typing it sends only the lines that changed, at most three per request and two requests at a time. A long pasted text gets underlined bit by bit.
+- **Where the text goes:** to Anthropic, through your Claude Code, like any prompt you type there. You can turn checking off everywhere or on one site from the extension button.
+
+## Your subscription, and its limits
+
+- **Billing guards:**
+  - claude gets the environment of your session minus every variable that would sign in or bill another way (`ANTHROPIC_*`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_*`);
+  - it runs in safe and restricted mode, so your plugins, hooks and CLAUDE.md files never take part;
+  - every check verifies on claude's own stream that it ran on the subscription with Haiku and was not billed beyond the plan. Otherwise checking stops until the helper restarts.
+- **Usage:** checks count against the same usage limits as your own Claude Code sessions. Haiku is the lightest model, and the helper caps checks at 300 per hour.
+- **Terms:**
+  - Anthropic's terms let a person sign in to the unmodified Claude Code with their own subscription, and say that `claude -p` usage draws from the subscription limits;
+  - they also forbid third parties from routing requests through Free, Pro or Max credentials on behalf of their users;
+  - Proofreader never touches your credentials: it only runs the Claude Code you installed, signed in with your account, for you. Whether that fits ordinary individual use is your call;
+  - read https://code.claude.com/docs/en/legal-and-compliance before you rely on it.
+
+## Your own server
+
+`proofreader serve` is the same check pipeline behind `POST /v1/check`, for one person's devices.
 
 ```
 POST /v1/check
 Authorization: Bearer <access key>
-{"paragraphs": ["Eu vou na praia amanha."]}
+{"paragraphs": ["Eu vou na praia amanha."], "locale": "pt-BR"}
 
 200 {"paragraphs": [{"issues": [{"start": 16, "end": 22, "original": "amanha", "suggestion": "amanhã", "kind": "spelling", "reason": "..."}]}]}
 ```
 
-At most 20 paragraphs of 2000 characters and 64 KB per request. Errors: `401 unauthorized`, `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 subscription_limit` (with `resets_at` when known), `503 billing_guard`, `502 check_failed`. `GET /health` answers 200 without a key.
+- **Limits:** at most 20 paragraphs of 2000 characters and 64 KB per request. `locale` is `pt-BR` (the default) or `en`. Offsets count UTF-16 code units, the unit of JavaScript strings.
+- **Errors:** `401 unauthorized`, `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 subscription_limit` (with `resets_at` when known), `503 billing_guard`, `502 check_failed`.
+- **Health:** `GET /health` answers 200 without a key.
 
-### Configuration
-
-Every key is required.
-
-| Key | Meaning |
+| Variable | Meaning |
 |---|---|
 | `PORT` | Port of the HTTP server |
-| `ACCESS_KEY_FILE` | File with the bearer key the extension sends, at least 32 characters |
+| `ACCESS_KEY_FILE` | File with the bearer key, at least 32 characters |
 | `CLAUDE_BINARY` | Path of the `claude` binary |
 | `CLAUDE_MODEL` | `haiku` or `sonnet` |
 | `CLAUDE_TOKEN_FILE` | File with the token printed by `claude setup-token` |
@@ -50,34 +97,30 @@ Every key is required.
 | `CHECKS_PER_HOUR` | Checks accepted per hour |
 | `WARM_PROCESSES` | `claude` processes kept started and waiting, from 0 to 4 |
 
-### Commands
+In the extension, choose *Your own server* in the options and give the address and the key; the browser asks for access to that address.
+
+## Development
 
 ```
-make build        binary for this machine
-make release      static binary for linux/arm64
-make vet
-make test         no network, no real claude
-make live-binary  the live test of internal/agent as a linux/arm64 binary
-```
+make dist VERSION=0.1.0     release assets in dist/release, with SHA256SUMS
 
-Builds and tests use half of the machine. The live test (`-tags live`) starts real `claude` processes and spends subscription usage; it reads `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME`, and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`.
+cd server
+make vet test               no network, no real claude
+make build                  binary for this machine
 
-## Extension
-
-Manifest V3 for Chromium browsers (Brave, Chrome).
-
-```
 cd extension
 npm ci --maxsockets 4
 npm test
 npm run typecheck
-PROOFREADER_SERVER_URL=https://<server> PROOFREADER_ACCESS_KEY_FILE=<file with the key> npm run build
+npm run build               dist/, loaded unpacked
 ```
 
-The build writes `dist/`, which git ignores: the address goes into `host_permissions` of `dist/manifest.json`, and the address and the key into `dist/config.json`, copied into the settings on install. Without them the extension asks for both in its options page. Load `dist/` at `brave://extensions` (or `chrome://extensions`) with developer mode on, "Load unpacked".
+- **Half of the machine:** builds and tests never use more than that.
+- **Live test:** it starts real `claude` processes and spends a little of the subscription. It is `go test -tags live ./internal/agent/` in `server/`, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`.
+- **Extension ID:** the manifest's `key` pins it to `eienmdepmcdainljclahkdmdlabghgim`, the ID the helper allows. `PROOFREADER_HOST_PERMISSIONS` grants a build access to a self-hosted server at install time.
 
-The popup turns checking off everywhere or on the current site and shows the result of the last check. Google Docs draws its text on a canvas and is not supported.
+`server/docs/cli-contract.md` records the `claude -p` behavior the helper depends on and how each point was checked.
 
-## Documents
+## License
 
-- `server/docs/cli-contract.md`: the `claude -p` behavior the server depends on, and measured times and memory.
+MIT. See `LICENSE`.
