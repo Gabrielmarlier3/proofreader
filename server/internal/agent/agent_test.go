@@ -1,3 +1,5 @@
+//go:build unix
+
 package agent
 
 import (
@@ -5,7 +7,9 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -171,5 +175,41 @@ func TestCloseLetsAnIdleProcessLeaveByItself(t *testing.T) {
 	}
 	if elapsed := time.Since(started); elapsed > closeGrace {
 		t.Fatalf("Close took %s, want the process to leave when stdin closes", elapsed)
+	}
+}
+
+func alive(pid int) bool {
+	stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
+	if err != nil {
+		return syscall.Kill(pid, 0) == nil
+	}
+	fields := strings.Fields(string(stat))
+	return len(fields) > 2 && fields[2] != "Z"
+}
+
+func TestKillAlsoEndsWhatClaudeStarted(t *testing.T) {
+	s := stubClaude(t, `sleep 60 &
+echo $! > "$record"
+IFS= read -r line
+sleep 60`)
+	process := start(t, s)
+	var child int
+	deadline := time.Now().Add(2 * time.Second)
+	for child == 0 && time.Now().Before(deadline) {
+		if seen, err := os.ReadFile(s.record); err == nil {
+			child, _ = strconv.Atoi(strings.TrimSpace(string(seen)))
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if child == 0 {
+		t.Fatal("the stub did not report the process it started")
+	}
+	if err := process.Kill(); err != nil {
+		t.Fatalf("Kill: %v", err)
+	}
+	for deadline = time.Now().Add(2 * time.Second); alive(child); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("process %d started by claude is still running after Kill", child)
+		}
 	}
 }

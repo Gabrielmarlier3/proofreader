@@ -12,7 +12,6 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"proofreader/internal/safe"
@@ -54,6 +53,7 @@ type Process struct {
 	events  chan streamEvent
 	readErr error
 	stderr  *tail
+	tree    tree
 }
 
 type streamEvent struct {
@@ -123,7 +123,7 @@ func Start(cfg Config) (*Process, error) {
 	)
 	cmd.Dir = cfg.Dir
 	cmd.Env = cfg.Env
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	prepare(cmd)
 	process := &Process{model: cfg.Model, cmd: cmd, events: make(chan streamEvent, eventBuffer), stderr: &tail{}}
 	cmd.Stderr = process.stderr
 	stdin, err := cmd.StdinPipe()
@@ -138,6 +138,13 @@ func Start(cfg Config) (*Process, error) {
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("agent: start %s: %w", cfg.Binary, err)
 	}
+	tree, err := attach(cmd)
+	if err != nil {
+		_ = cmd.Process.Kill()
+		_ = cmd.Wait()
+		return nil, fmt.Errorf("agent: hold the processes of claude: %w", err)
+	}
+	process.tree = tree
 	safe.Go("claude stream", func() {
 		defer close(process.events)
 		process.readErr = readStream(stdout, process.events)
@@ -200,12 +207,12 @@ func (p *Process) Check(ctx context.Context, input string) (json.RawMessage, err
 	}
 }
 
-// Close ends the process after its turn, killing its group when it does not leave by itself.
+// Close ends the process after its turn, killing its whole tree when it does not leave by itself.
 func (p *Process) Close() error {
 	return p.stop(closeGrace)
 }
 
-// Kill ends the process and its group at once, for a check that was abandoned or failed.
+// Kill ends the process and its whole tree at once, for a check that was abandoned or failed.
 func (p *Process) Kill() error {
 	return p.stop(0)
 }
@@ -214,7 +221,7 @@ func (p *Process) stop(grace time.Duration) error {
 	if err := p.stdin.Close(); err != nil {
 		return fmt.Errorf("agent: close stdin: %w", err)
 	}
-	group := -p.cmd.Process.Pid
+	defer p.tree.release()
 	killed := false
 	timer := time.NewTimer(grace)
 	defer timer.Stop()
@@ -223,7 +230,7 @@ func (p *Process) stop(grace time.Duration) error {
 		select {
 		case _, open = <-p.events:
 		case <-deadline:
-			if err := syscall.Kill(group, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+			if err := p.tree.kill(p.cmd); err != nil {
 				return fmt.Errorf("agent: kill claude: %w", err)
 			}
 			killed = true
@@ -231,7 +238,7 @@ func (p *Process) stop(grace time.Duration) error {
 		}
 	}
 	waitErr := p.cmd.Wait()
-	if err := syscall.Kill(group, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := p.tree.kill(p.cmd); err != nil {
 		return fmt.Errorf("agent: kill leftover processes: %w", err)
 	}
 	if waitErr != nil && !killed {
