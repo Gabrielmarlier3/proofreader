@@ -166,5 +166,134 @@
   },
   "options_helper_no_claude": {
     "message": "Helper $1 is installed, but Claude Code did not answer at $2. Run the installer again."
+  },
+  "filter_all": {
+    "message": "All"
+  },
+  "list_title_one": {
+    "message": "$1 correction"
+  },
+  "list_title_many": {
+    "message": "$1 corrections"
+  },
+  "list_so_far_one": {
+    "message": "$1 correction so far"
+  },
+  "list_so_far_many": {
+    "message": "$1 corrections so far"
+  },
+  "list_progress": {
+    "message": "Checking… $1 of $2 paragraphs"
+  },
+  "list_close": {
+    "message": "Close the list (Esc)"
+  },
+  "list_apply_all": {
+    "message": "Apply all"
+  },
+  "list_apply_all_title": {
+    "message": "Apply all (Ctrl+Enter)"
+  },
+  "list_apply_spelling": {
+    "message": "Apply $1 spelling fixes"
+  },
+  "list_apply_grammar": {
+    "message": "Apply $1 grammar fixes"
+  },
+  "list_apply_punctuation": {
+    "message": "Apply $1 punctuation fixes"
+  },
+  "list_ignore_all": {
+    "message": "Ignore all"
+  },
+  "list_apply_one": {
+    "message": "Apply “$1” (Enter)"
+  },
+  "list_ignore_one": {
+    "message": "Ignore “$1” (Delete)"
+  },
+  "list_always": {
+    "message": "Always ignore “$1”"
+  },
+  "list_turn_off_site": {
+    "message": "Turn off on this site"
+  },
+  "list_settings": {
+    "message": "Settings"
+  },
+  "list_key_choose": {
+    "message": "choose"
+  },
+  "list_key_apply": {
+    "message": "apply"
+  },
+  "list_key_ignore": {
+    "message": "ignore"
+  },
+  "list_key_all": {
+    "message": "all"
+  },
+  "list_retry": {
+    "message": "Try again"
+  },
+  "empty_title": {
+    "message": "All good in this field"
+  },
+  "empty_text_one": {
+    "message": "No errors in the paragraph. Checking goes on as you type."
+  },
+  "empty_text_many": {
+    "message": "No errors in the $1 paragraphs. Checking goes on as you type."
+  },
+  "empty_text_none": {
+    "message": "Nothing to check yet. Checking starts when you write."
+  },
+  "error_title_offline": {
+    "message": "The server is out of reach"
+  },
+  "error_title_key": {
+    "message": "The server refused the key"
+  },
+  "error_title_limit": {
+    "message": "Limit reached"
+  },
+  "error_title_stopped": {
+    "message": "Checking stopped"
+  },
+  "error_title_helper": {
+    "message": "The helper needs attention"
+  },
+  "error_title_login": {
+    "message": "Claude Code needs a sign-in"
+  },
+  "error_title_setup": {
+    "message": "The connection is not set up"
+  },
+  "error_title_other": {
+    "message": "Checking failed"
+  },
+  "toast_applied_one": {
+    "message": "$1 correction applied"
+  },
+  "toast_applied_many": {
+    "message": "$1 corrections applied"
+  },
+  "toast_ignored_one": {
+    "message": "$1 correction ignored"
+  },
+  "toast_ignored_many": {
+    "message": "$1 corrections ignored"
+  },
+  "toast_learned": {
+    "message": "“$1” is now in your dictionary"
+  },
+  "toast_undo": {
+    "message": "Undo"
+  },
+  "list_apply_found_one": {
+    "message": "Apply the one found"
+  },
+  "list_apply_found_many": {
+    "message": "Apply the $1 found"
   }
 }

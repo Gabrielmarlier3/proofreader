@@ -42,7 +42,8 @@ export type Message =
   | { type: "abort"; requestId: string }
   | { type: "count"; count: number }
   | { type: "ping" }
-  | { type: "helper-status" };
+  | { type: "helper-status" }
+  | { type: "open-settings" };
 
 export interface Status {
   error: CheckError | null;

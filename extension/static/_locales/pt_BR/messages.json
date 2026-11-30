@@ -166,5 +166,134 @@
   },
   "options_helper_no_claude": {
     "message": "Ajudante $1 instalado, mas o Claude Code não respondeu em $2. Rode o instalador de novo."
+  },
+  "filter_all": {
+    "message": "Todas"
+  },
+  "list_title_one": {
+    "message": "$1 correção"
+  },
+  "list_title_many": {
+    "message": "$1 correções"
+  },
+  "list_so_far_one": {
+    "message": "$1 correção até agora"
+  },
+  "list_so_far_many": {
+    "message": "$1 correções até agora"
+  },
+  "list_progress": {
+    "message": "Corrigindo… $1 de $2 parágrafos"
+  },
+  "list_close": {
+    "message": "Fechar a lista (Esc)"
+  },
+  "list_apply_all": {
+    "message": "Aplicar todas"
+  },
+  "list_apply_all_title": {
+    "message": "Aplicar todas (Ctrl+Enter)"
+  },
+  "list_apply_spelling": {
+    "message": "Aplicar $1 de ortografia"
+  },
+  "list_apply_grammar": {
+    "message": "Aplicar $1 de gramática"
+  },
+  "list_apply_punctuation": {
+    "message": "Aplicar $1 de pontuação"
+  },
+  "list_ignore_all": {
+    "message": "Ignorar todas"
+  },
+  "list_apply_one": {
+    "message": "Aplicar “$1” (Enter)"
+  },
+  "list_ignore_one": {
+    "message": "Ignorar “$1” (Delete)"
+  },
+  "list_always": {
+    "message": "Ignorar sempre “$1”"
+  },
+  "list_turn_off_site": {
+    "message": "Desligar neste site"
+  },
+  "list_settings": {
+    "message": "Configurar"
+  },
+  "list_key_choose": {
+    "message": "escolher"
+  },
+  "list_key_apply": {
+    "message": "aplicar"
+  },
+  "list_key_ignore": {
+    "message": "ignorar"
+  },
+  "list_key_all": {
+    "message": "todas"
+  },
+  "list_retry": {
+    "message": "Tentar de novo"
+  },
+  "empty_title": {
+    "message": "Tudo certo neste campo"
+  },
+  "empty_text_one": {
+    "message": "Nenhum erro no parágrafo. A correção continua enquanto você digita."
+  },
+  "empty_text_many": {
+    "message": "Nenhum erro nos $1 parágrafos. A correção continua enquanto você digita."
+  },
+  "empty_text_none": {
+    "message": "Nada para corrigir ainda. A correção começa quando você escrever."
+  },
+  "error_title_offline": {
+    "message": "O servidor está fora de alcance"
+  },
+  "error_title_key": {
+    "message": "O servidor recusou a chave"
+  },
+  "error_title_limit": {
+    "message": "Limite atingido"
+  },
+  "error_title_stopped": {
+    "message": "As correções pararam"
+  },
+  "error_title_helper": {
+    "message": "O ajudante precisa de atenção"
+  },
+  "error_title_login": {
+    "message": "O Claude Code precisa de login"
+  },
+  "error_title_setup": {
+    "message": "Falta configurar a conexão"
+  },
+  "error_title_other": {
+    "message": "A correção falhou"
+  },
+  "toast_applied_one": {
+    "message": "$1 correção aplicada"
+  },
+  "toast_applied_many": {
+    "message": "$1 correções aplicadas"
+  },
+  "toast_ignored_one": {
+    "message": "$1 correção ignorada"
+  },
+  "toast_ignored_many": {
+    "message": "$1 correções ignoradas"
+  },
+  "toast_learned": {
+    "message": "“$1” entrou no seu dicionário"
+  },
+  "toast_undo": {
+    "message": "Desfazer"
+  },
+  "list_apply_found_one": {
+    "message": "Aplicar a encontrada"
+  },
+  "list_apply_found_many": {
+    "message": "Aplicar as $1 encontradas"
   }
 }

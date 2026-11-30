@@ -102,6 +102,9 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
     void nativeRequest({ type: "status" }).then(sendResponse);
     return true;
   }
+  if (message.type === "open-settings") {
+    void chrome.action.openPopup().catch(() => chrome.runtime.openOptionsPage());
+  }
   if (message.type === "count" && sender.tab?.id !== undefined) {
     void showCount(sender.tab.id, sender.frameId ?? 0, message.count).catch(() => undefined);
   }

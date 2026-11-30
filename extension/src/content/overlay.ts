@@ -1,33 +1,14 @@
 import { t } from "../shared/i18n";
-import type { Located } from "./paragraphs";
+import { button, element, icon, icons, place } from "./dom";
+import { List } from "./list";
+import type { Actions, Mark, Snapshot } from "./model";
+import { wordOf, type Located } from "./paragraphs";
 import type { Box } from "./rects";
 import { overlayCss } from "./styles";
 
 const gap = 6;
 
-export interface Mark {
-  issue: Located;
-  boxes: Box[];
-}
-
-export interface Actions {
-  apply(issue: Located): void;
-  ignore(issue: Located): void;
-}
-
-export type BadgeState = { kind: "hidden" } | { kind: "count"; count: number } | { kind: "checking" } | { kind: "error"; message: string };
-
-function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
-
-function place(el: HTMLElement, left: number, top: number): void {
-  el.style.left = `${Math.round(left)}px`;
-  el.style.top = `${Math.round(top)}px`;
-}
+const empty: Snapshot = { marks: [], field: null, badge: { kind: "hidden" }, progress: { checked: 0, total: 0, checking: false }, error: null };
 
 // Everything the extension draws on a page: underlines, the badge of the field, the card of one issue and the list of all.
 export class Overlay {
@@ -36,55 +17,55 @@ export class Overlay {
   private readonly lines: HTMLElement;
   private readonly badge: HTMLButtonElement;
   private readonly card: HTMLElement;
-  private readonly panel: HTMLElement;
-  private marks: Mark[] = [];
+  private readonly list: List;
+  private snapshot: Snapshot = empty;
   private cardKey: string | null = null;
-  private panelOpen = false;
-  private badgeState: BadgeState = { kind: "hidden" };
-  private field: Box | null = null;
-  private panelSignature = "";
 
-  constructor(private readonly actions: Actions) {
+  constructor(private readonly actions: Actions, redraw: () => void) {
     this.host = document.createElement("proofreader-overlay");
     const root = this.host.attachShadow({ mode: "closed" });
     const style = document.createElement("style");
-    style.textContent = `${overlayCss}\n[hidden] { display: none !important; }`;
+    style.textContent = overlayCss;
     const layer = element("div", "layer");
     this.scratch = element("div", "scratch");
     this.lines = element("div", "lines");
-    this.badge = element("button", "badge");
-    this.badge.type = "button";
+    this.badge = button("badge");
     this.card = element("div", "card");
-    this.panel = element("div", "panel");
-    this.badge.hidden = this.card.hidden = this.panel.hidden = true;
-    layer.append(this.scratch, this.lines, this.badge, this.card, this.panel);
+    this.list = new List(actions, redraw);
+    this.badge.hidden = this.card.hidden = true;
+    layer.append(this.scratch, this.lines, this.badge, this.card, this.list.el);
     root.append(style, layer);
-    for (const el of [this.badge, this.card, this.panel]) {
+    for (const el of [this.badge, this.card, this.list.el]) {
       el.addEventListener("mousedown", (event) => event.preventDefault());
     }
     this.badge.addEventListener("click", () => {
-      this.panelOpen = !this.panelOpen;
-      this.panelSignature = "";
       this.hideCard();
-      this.renderPanel();
+      if (this.list.isOpen) this.list.hide();
+      else this.list.show();
     });
   }
 
-  mount(): void {
-    if (!this.host.isConnected) document.documentElement.append(this.host);
+  get element(): HTMLElement {
+    return this.host;
   }
 
   get cardOpen(): string | null {
     return this.cardKey;
   }
 
-  draw(marks: Mark[], field: Box | null, badge: BadgeState): void {
+  get listOpen(): boolean {
+    return this.list.isOpen;
+  }
+
+  mount(): void {
+    if (!this.host.isConnected) document.documentElement.append(this.host);
+  }
+
+  draw(snapshot: Snapshot): void {
     this.mount();
-    this.marks = marks;
-    this.badgeState = badge;
-    this.field = field;
+    this.snapshot = snapshot;
     this.lines.replaceChildren();
-    for (const mark of marks) {
+    for (const mark of snapshot.marks) {
       for (const box of mark.boxes) {
         if (mark.issue.key === this.cardKey) {
           const highlight = element("div", "mark");
@@ -99,21 +80,19 @@ export class Overlay {
         this.lines.append(line);
       }
     }
-    this.renderBadge(field);
+    this.renderBadge();
     if (this.cardKey) {
-      const open = marks.find((m) => m.issue.key === this.cardKey);
-      if (open && open.boxes.length > 0) this.positionCard(open);
+      const open = snapshot.marks.find((m) => m.issue.key === this.cardKey);
+      if (open && open.boxes.length > 0 && !this.list.isOpen) this.positionCard(open);
       else this.hideCard();
     }
-    if (this.panelOpen) this.renderPanel();
+    this.list.update(snapshot, this.badge.hidden ? null : this.badge.getBoundingClientRect());
   }
 
-  private renderBadge(field: Box | null): void {
-    const state = this.badgeState;
+  private renderBadge(): void {
+    const { badge: state, field } = this.snapshot;
     if (!field || state.kind === "hidden" || (state.kind === "count" && state.count === 0)) {
       this.badge.hidden = true;
-      this.panelOpen = false;
-      this.panel.hidden = true;
       return;
     }
     this.badge.hidden = false;
@@ -127,13 +106,12 @@ export class Overlay {
   }
 
   showCard(mark: Mark): void {
+    if (this.list.isOpen) return;
     this.cardKey = mark.issue.key;
-    this.panelOpen = false;
-    this.panel.hidden = true;
     this.card.replaceChildren(...this.describe(mark.issue));
     this.card.hidden = false;
     this.positionCard(mark);
-    this.draw(this.marks, this.field, this.badgeState);
+    this.draw(this.snapshot);
   }
 
   hideCard(): void {
@@ -142,33 +120,59 @@ export class Overlay {
     this.card.hidden = true;
   }
 
+  openList(): void {
+    this.hideCard();
+    this.list.show();
+  }
+
+  closeList(): void {
+    this.list.hide();
+  }
+
+  typed(): void {
+    this.list.typed();
+  }
+
+  key(event: KeyboardEvent): boolean {
+    return this.list.key(event);
+  }
+
   clear(): void {
-    this.marks = [];
+    this.snapshot = empty;
     this.cardKey = null;
-    this.panelOpen = false;
+    this.list.hide();
     this.lines.replaceChildren();
-    this.badge.hidden = this.card.hidden = this.panel.hidden = true;
+    this.badge.hidden = this.card.hidden = true;
+    this.list.update(empty, null);
   }
 
   private describe(issue: Located): HTMLElement[] {
-    const kind = element("p", "kind", t(`kind_${issue.kind}`));
+    const tag = element("span", "tag");
+    tag.append(element("span", `dot ${issue.kind}`), element("span", "", t(`kind_${issue.kind}`)));
     const fix = element("div", "fix");
-    const apply = element("button", "apply", issue.suggestion === "" ? t("action_remove") : issue.suggestion);
-    apply.type = "button";
-    apply.title = t("action_apply_title");
+    const apply = button("apply", issue.suggestion === "" ? t("action_remove") : issue.suggestion, t("action_apply_title"));
     apply.addEventListener("click", () => {
       this.hideCard();
-      this.actions.apply(issue);
+      void this.actions.apply([issue]);
     });
-    fix.append(element("span", "original", issue.original), apply);
-    const nodes: HTMLElement[] = [kind, fix];
+    fix.append(element("del", "", issue.original), apply);
+    const nodes: HTMLElement[] = [tag, fix];
     if (issue.reason) nodes.push(element("p", "reason", issue.reason));
     const actions = element("div", "actions");
-    const ignore = element("button", "ignore", t("action_ignore"));
-    ignore.type = "button";
+    const word = wordOf(issue);
+    if (word) {
+      const always = button("quiet link");
+      always.append(icon(icons.book, 14), element("span", "", t("list_always", word)));
+      always.addEventListener("click", () => {
+        this.hideCard();
+        void this.actions.ignoreAlways(issue);
+      });
+      actions.append(always);
+    }
+    const ignore = button("quiet", t("action_ignore"));
     ignore.addEventListener("click", () => {
       this.hideCard();
-      this.actions.ignore(issue);
+      this.actions.ignore([issue]);
     });
     actions.append(ignore);
     nodes.push(actions);
@@ -176,7 +180,7 @@ export class Overlay {
   }
 
   private positionCard(mark: Mark): void {
-    const box = mark.boxes[0];
+    const box: Box | undefined = mark.boxes[0];
     if (!box) return;
     const height = this.card.offsetHeight;
     const width = this.card.offsetWidth;
@@ -184,40 +188,5 @@ export class Overlay {
     const top = below + height > innerHeight && box.top - gap - height > 0 ? box.top - gap - height : below;
     const left = Math.max(gap, Math.min(box.left, innerWidth - width - gap));
     place(this.card, left, top);
-  }
-
-  private renderPanel(): void {
-    if (!this.panelOpen || this.badge.hidden) {
-      this.panel.hidden = true;
-      return;
-    }
-    const signature = JSON.stringify([this.badgeState, this.marks.map((m) => m.issue.key)]);
-    if (signature !== this.panelSignature) {
-      this.panelSignature = signature;
-      this.fillPanel();
-    }
-    this.panel.hidden = false;
-    const badge = this.badge.getBoundingClientRect();
-    const height = this.panel.offsetHeight;
-    const width = this.panel.offsetWidth;
-    const above = badge.top - gap - height;
-    const top = above > gap ? above : badge.bottom + gap;
-    place(this.panel, Math.max(gap, Math.min(badge.right - width, innerWidth - width - gap)), top);
-  }
-
-  private fillPanel(): void {
-    const list = element("ul", "");
-    if (this.badgeState.kind === "error") {
-      this.panel.replaceChildren(element("p", "message", this.badgeState.message));
-    } else if (this.marks.length === 0) {
-      this.panel.replaceChildren(element("p", "message", t("badge_checking")));
-    } else {
-      for (const mark of this.marks) {
-        const item = element("li", "");
-        item.append(...this.describe(mark.issue));
-        list.append(item);
-      }
-      this.panel.replaceChildren(list);
-    }
   }
 }

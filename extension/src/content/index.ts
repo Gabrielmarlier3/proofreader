@@ -1,9 +1,11 @@
 import { describe, siteEnabled, type Settings } from "../shared/settings";
 import type { CheckError, CheckResponse, Issue, Message } from "../shared/types";
 import { replaceInControl, replaceInEditable } from "./apply";
+import { applyEdits, planApply, planUndo, type Edit } from "./edits";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
-import { Overlay, type BadgeState, type Mark } from "./overlay";
-import { afterApply, dictionaryKey, locate, narrow, pickLines, splitLines, type Located } from "./paragraphs";
+import type { BadgeState, Mark, Undo } from "./model";
+import { Overlay } from "./overlay";
+import { afterApply, dictionaryKey, locate, narrow, pickLines, splitLines, wordOf, worthChecking, type Located } from "./paragraphs";
 import { clip, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
@@ -35,8 +37,9 @@ let frame = 0;
 let alive = true;
 let lastCount = 0;
 let requests = 0;
+let applying = false;
 
-const overlay = new Overlay({ apply, ignore });
+const overlay = new Overlay({ apply, ignore, ignoreAlways, turnOffSite, openSettings, retry }, () => requestRender());
 const resizes = new ResizeObserver(() => requestRender());
 
 function on(): boolean {
@@ -167,17 +170,27 @@ function render(): void {
     return;
   }
   const { text, model } = textOf(state);
-  const located = locate(splitLines(text), state.results, state.ignored, dictionary);
+  const lines = splitLines(text);
+  const located = locate(lines, state.results, state.ignored, dictionary);
   const field = visibleBox(state.el);
   const measured = isTextControl(state.el) ? controlRects(state.el, located, overlay.scratch) : model ? editableRects(model, located) : [];
   state.marks = located.map((issue, i) => ({
     issue,
     boxes: (measured[i] ?? []).map((b) => clip(b, field)).filter((b): b is Box => b !== null),
   }));
+  const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
+  const checked = [...worth].filter((line) => state.results.has(line)).length;
+  const error = state.error ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
   let badge: BadgeState = { kind: "count", count: located.length };
   if (located.length === 0 && state.inflight.size > 0) badge = { kind: "checking" };
-  else if (located.length === 0 && state.error) badge = { kind: "error", message: describe({ error: state.error, resetsAt: state.resetsAt }) };
-  overlay.draw(state.marks, field, badge);
+  else if (located.length === 0 && error) badge = { kind: "error", message: error.message };
+  overlay.draw({
+    marks: state.marks,
+    field,
+    badge,
+    progress: { checked, total: worth.size, checking: state.inflight.size > 0 || (checked < worth.size && !error) },
+    error,
+  });
   report(located.length);
 }
 
@@ -196,34 +209,112 @@ function updateCard(): void {
   if (overlay.cardOpen !== hit.issue.key) overlay.showCard(hit);
 }
 
-function apply(issue: Located): void {
-  const state = active;
-  if (!state) return;
-  const { text, model } = textOf(state);
-  if (text.slice(issue.at, issue.until) !== issue.original) {
-    requestRender();
-    return;
-  }
-  const issues = state.results.get(issue.line) ?? [];
-  const applied = issues.find((i) => i.start === issue.start && i.original === issue.original && i.suggestion === issue.suggestion);
-  if (applied) {
-    const next = afterApply(issue.line, issues, applied);
+// Updates the known issues of each changed line, so the others stay underlined without a new check.
+function settle(state: FieldState, applied: Located[]): void {
+  const now = new Map<string, string>();
+  for (const issue of applied) {
+    const line = now.get(issue.line) ?? issue.line;
+    const issues = state.results.get(line) ?? [];
+    const match = issues.find((i) => i.start === issue.start && i.original === issue.original && i.suggestion === issue.suggestion);
+    if (!match) continue;
+    const next = afterApply(line, issues, match);
     state.results.set(next.line, next.issues);
+    now.set(issue.line, next.line);
   }
-  if (isTextControl(state.el)) replaceInControl(state.el, issue.at, issue.until, issue.suggestion);
-  else if (model) replaceInEditable(model, issue.at, issue.until, issue.suggestion);
-  state.model = null;
-  requestRender();
 }
 
-function ignore(issue: Located): void {
-  active?.ignored.add(issue.key);
+const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+// Makes the edits one by one; a rich editor gets a turn of the event loop between them to take in the last one.
+async function replaceAll(state: FieldState, edits: Edit[]): Promise<boolean> {
+  applying = true;
+  try {
+    for (const [i, edit] of edits.entries()) {
+      if (isTextControl(state.el)) {
+        if (!replaceInControl(state.el, edit.at, edit.until, edit.text)) return false;
+        continue;
+      }
+      if (i > 0) await settled();
+      if (!replaceInEditable(new EditableModel(state.el), edit.at, edit.until, edit.text)) return false;
+    }
+    return true;
+  } finally {
+    applying = false;
+    state.model = null;
+  }
+}
+
+async function apply(issues: Located[]): Promise<Undo | null> {
+  const state = active;
+  if (!state) return null;
+  const text = textOf(state).text;
+  const fresh = issues.filter((i) => text.slice(i.at, i.until) === i.original);
+  requestRender();
+  if (fresh.length === 0) return null;
+  const { edits, applied } = planApply(fresh);
+  settle(state, applied);
+  const done = await replaceAll(state, edits);
+  requestRender();
+  if (!done) return null;
+  const expected = applyEdits(text, edits);
+  const undo = planUndo(edits);
+  return () => {
+    if (active !== state) return;
+    state.model = null;
+    if (textOf(state).text !== expected) return;
+    void replaceAll(state, undo).then(() => requestRender());
+  };
+}
+
+function ignore(issues: Located[]): Undo {
+  const state = active;
+  const keys = issues.map((i) => i.key).filter((key) => state && !state.ignored.has(key));
+  for (const key of keys) state?.ignored.add(key);
+  requestRender();
+  return () => {
+    for (const key of keys) state?.ignored.delete(key);
+    requestRender();
+  };
+}
+
+async function ignoreAlways(issue: Located): Promise<Undo | null> {
+  const word = wordOf(issue);
+  if (!word) return null;
+  const known = ((await chrome.storage.local.get("dictionary")).dictionary as string[] | undefined) ?? [];
+  if (known.some((w) => dictionaryKey(w) === dictionaryKey(word))) return null;
+  await chrome.storage.local.set({ dictionary: [...known, word] });
+  return () => {
+    void chrome.storage.local.get("dictionary").then(async (stored) => {
+      const words = (stored.dictionary as string[] | undefined) ?? [];
+      await chrome.storage.local.set({ dictionary: words.filter((w) => w !== word) });
+    });
+  };
+}
+
+function turnOffSite(): void {
+  void chrome.storage.local.get("disabledSites").then(async (stored) => {
+    const sites = (stored.disabledSites as string[] | undefined) ?? [];
+    if (!sites.includes(host)) await chrome.storage.local.set({ disabledSites: [...sites, host] });
+  });
+}
+
+function openSettings(): void {
+  void send({ type: "open-settings" });
+}
+
+function retry(): void {
+  const state = active;
+  if (!state) return;
+  state.error = null;
+  state.resetsAt = undefined;
+  schedule(state, 0);
   requestRender();
 }
 
 function activate(field: Field): void {
   if (active?.el === field) return;
   overlay.hideCard();
+  overlay.closeList();
   if (active) resizes.unobserve(active.el);
   active = stateOf(field);
   resizes.observe(field);
@@ -267,6 +358,7 @@ document.addEventListener(
     state.lastInput = Date.now();
     schedule(state, typingPause);
     overlay.hideCard();
+    if (!applying) overlay.typed();
     requestRender();
   },
   true,
@@ -274,13 +366,26 @@ document.addEventListener(
 
 for (const type of ["click", "keyup"] as const) document.addEventListener(type, () => updateCard(), true);
 document.addEventListener("selectionchange", () => updateCard());
-document.addEventListener(
+addEventListener(
   "keydown",
   (event) => {
+    if (overlay.key(event)) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      requestRender();
+      return;
+    }
     if (event.key === "Escape" && overlay.cardOpen !== null) {
       overlay.hideCard();
       requestRender();
     }
+  },
+  true,
+);
+document.addEventListener(
+  "mousedown",
+  (event) => {
+    if (overlay.listOpen && !event.composedPath().includes(overlay.element)) overlay.closeList();
   },
   true,
 );
