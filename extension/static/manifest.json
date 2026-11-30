@@ -3,18 +3,43 @@
   "name": "Proofreader",
   "description": "Corrige ortografia, gramática e pontuação enquanto você digita, com o Claude Haiku.",
   "version": "0.1.0",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1Li+B6IuCo1ZNgSHgXSkckyC8h8gKqL9DL51dWmgKO47tzLXGX095RcDhrCkITiTdktMRLDpWh7Tz7UcmFiZSvC9LJ3K+NQqhGKMuepajRbQJpBL+zWrE3UPLatr5CSV+1m23Eshc+DL3A1xNRqLvNSASQFD575YzSk4ue7eQYk71NAIGQ/DpuHROiKtfo5Y3BZc8PPmG7t0P5059U/3fKvQto+MTQSAIFLQ3kgF07bId2Nx4Pc54kyPtUJ9scJRLwhcFCtfwyqtVL1ejq09CgAN/yFZaHr/4+8TLjBEyxBIscXH8Mmgu4Ek3iO/ZuirEczE7GBaRNVAfi9XCODNEwIDAQAB",
   "minimum_chrome_version": "120",
-  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
-  "action": { "default_popup": "popup.html", "default_icon": { "16": "icons/16.png", "32": "icons/32.png" } },
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png"
+    }
+  },
   "options_page": "options.html",
-  "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["storage", "activeTab"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "permissions": [
+    "storage",
+    "activeTab",
+    "nativeMessaging"
+  ],
   "host_permissions": [],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
       "all_frames": true,
       "match_about_blank": true,
       "run_at": "document_idle"
