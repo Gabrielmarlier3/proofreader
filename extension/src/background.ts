@@ -1,22 +1,12 @@
+import { Checks } from "./cache";
 import { nativeRequest, type NativeReply } from "./native";
 import { postCheck } from "./shared/api";
 import { connectionOf, loadSettings } from "./shared/settings";
-import type { CheckError, CheckResponse, Issue, Message, Status } from "./shared/types";
+import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
 
-const cacheLimit = 500;
-const cache = new Map<string, Issue[]>();
+const checks = new Checks(chrome.storage.session);
 const controllers = new Map<string, AbortController>();
 const counts = new Map<number, Map<number, number>>();
-
-function remember(paragraph: string, issues: Issue[]): void {
-  cache.delete(paragraph);
-  cache.set(paragraph, issues);
-  while (cache.size > cacheLimit) {
-    const oldest = cache.keys().next().value;
-    if (oldest === undefined) break;
-    cache.delete(oldest);
-  }
-}
 
 async function report(response: CheckResponse): Promise<CheckResponse> {
   if (!response.ok && response.error === "aborted") return response;
@@ -61,19 +51,20 @@ async function sendCheck(paragraphs: string[], locale: string, signal: AbortSign
 async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
   const locale = reasonLocale();
   const key = (paragraph: string) => `${locale}\u0000${paragraph}`;
-  const missing = [...new Set(paragraphs.filter((p) => !cache.has(key(p))))];
+  await checks.ready();
+  const missing = [...new Set(paragraphs.filter((p) => !checks.has(key(p))))];
   if (missing.length > 0) {
     const controller = new AbortController();
     controllers.set(requestId, controller);
     try {
       const response = await sendCheck(missing, locale, controller.signal);
       if (!response.ok) return report(response);
-      missing.forEach((paragraph, i) => remember(key(paragraph), response.paragraphs[i] ?? []));
+      missing.forEach((paragraph, i) => checks.set(key(paragraph), response.paragraphs[i] ?? []));
     } finally {
       controllers.delete(requestId);
     }
   }
-  return report({ ok: true, paragraphs: paragraphs.map((p) => cache.get(key(p)) ?? []) });
+  return report({ ok: true, paragraphs: paragraphs.map((p) => checks.get(key(p)) ?? []) });
 }
 
 async function showCount(tabId: number, frameId: number, count: number): Promise<void> {
