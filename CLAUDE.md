@@ -1,12 +1,12 @@
 # proofreader
 
-Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. `README.md` describes the flow.
+Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker and from the text menu. `README.md` describes the flow.
 
 ## Restrictions
 
 - Run the build and the tests of the part you changed when finished.
-- Builds and tests never use more than half of the machine. The `Makefile` of `server/` sets `GOMAXPROCS`, `go build -p` and `go test -p`; the extension runs vitest with half of the cores and `npm ci --maxsockets 4`.
-- Everything written to this repository is in English. The text the person sees in the extension comes from `extension/static/_locales/en` and `_locales/pt_BR` through `chrome.i18n`; a new text gets both. The installer's messages are in both languages too, and the reasons claude writes follow the browser's language.
+- Builds and tests never use more than half of the machine. The `Makefile` of `server/` sets `GOMAXPROCS`, `go build -p` and `go test -p`; the extension runs vitest with half of the cores and `npm ci --maxsockets 4`; `android/gradle.properties` caps Gradle at six workers, a 3 GB heap and a 2 GB Kotlin daemon.
+- Everything written to this repository is in English. The text the person sees in the extension comes from `extension/static/_locales/en` and `_locales/pt_BR` through `chrome.i18n`; a new text gets both. The installer's messages are in both languages too, and the reasons claude writes follow the browser's language. The Android app's texts live in `res/values` (English) and `res/values-pt-rBR`.
 - `server/internal/agent` is the only package that starts `claude` for a check. On a server its environment is listed by hand; on a person's computer it is the session's environment passed through `agent.SessionEnv`, which drops every variable that signs in or bills another way. Never pass an environment that skipped one of the two.
 - Code that differs per system lives in `_linux.go`, `_unix.go` and `_windows.go` files; `GOOS=windows go vet ./...` must pass.
 - The model is `haiku` or `sonnet`. Never a Fable model and never fast mode: both bill usage credits in print mode.

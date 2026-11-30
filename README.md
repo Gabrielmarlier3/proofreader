@@ -4,6 +4,8 @@ Grammar checking in the browser, in the spirit of LanguageTool: while you type o
 
 It checks Brazilian Portuguese and English. The extension speaks English or Portuguese, after the browser's language, and the reasons come in that language too.
 
+An Android app checks the same way on phones, through a server of your own.
+
 Proofreader is an independent project, not made or endorsed by Anthropic.
 
 ## How it reaches Claude
@@ -11,6 +13,7 @@ Proofreader is an independent project, not made or endorsed by Anthropic.
 A browser extension cannot use a Claude subscription by itself: the subscription login only works inside Claude Code. So Proofreader has two parts:
 
 - **The extension** (`extension/`) reads the fields you type in and draws the underlines, the card of one issue and the list of all of them.
+- **The Android app** (`android/`) underlines as the system spell checker and fixes selected text, through a server of your own.
 - **The helper** (`server/`, one Go binary) runs the official `claude -p` with Haiku and answers the extension. It runs in one of two ways:
   - **On this computer** (the default): the browser starts the helper through native messaging, and the helper uses the Claude Code login you already have. Nothing listens on the network.
   - **On a server of your own**: `proofreader serve` answers HTTPS requests that carry an access key, for all your devices.
@@ -118,6 +121,30 @@ Authorization: Bearer <access key>
 
 In the extension button, choose *Server* and give the address and the key; the browser asks for access to that address.
 
+## Android
+
+A phone cannot run Claude Code, so the app in `android/` checks through a server of your own (`proofreader serve`, above), reached over your network or a VPN such as Tailscale. It runs from Android 10.
+
+- **Underlines as you type:** the app is a system spell checker.
+  - In apps that ask Android for one, such as Chrome and most text fields, errors are underlined and the fix is one tap away;
+  - a sentence is underlined once you start the next one, because Android sends nothing after the last word;
+  - apps with an editor of their own, such as Samsung Notes, do not ask.
+- **A whole passage:** select it and choose *Proofreader* in the text menu. A sheet lists every correction with its reason, and *Apply all* gives the app the fixed text. It is copied too, since some apps, Chrome among them, drop the selection it would replace: then paste it over.
+- **What it sends:** each finished sentence once, waiting on the server only for those; the sentence being typed goes after a pause. Taking a suggestion asks nothing more, and checked sentences stay in memory only.
+
+There is no store release yet. To install on your own phone from a computer with the Android SDK:
+
+```
+cd android
+./gradlew assembleRelease
+adb install app/build/outputs/apk/release/app-release.apk
+adb shell pm grant dev.marliere.proofreader android.permission.WRITE_SECURE_SETTINGS
+```
+
+- **The release build** is signed with the computer's Android debug key, which is enough for a phone of your own.
+- **Setup:** open the app, give the server's address and access key, use *Test*, then *Use Proofreader*. Samsung hides the choice of spell checker, so the app makes it with the permission granted above.
+- **After reinstalling the app, restart the phone.** Android 10 keeps a dead connection to a spell checker that was replaced, until every app using it closes.
+
 ## Development
 
 ```
@@ -132,11 +159,15 @@ npm ci --maxsockets 4
 npm test
 npm run typecheck
 npm run build               dist/, loaded unpacked
+
+cd android
+./gradlew test assembleDebug  unit tests and the debug APK
 ```
 
 - **Version:** `VERSION` at the root is the only place it is written. The binaries, the extension manifest and the release file names all read it.
 - **Half of the machine:** builds and tests never use more than that.
 - **Live test:** it starts real `claude` processes and spends a little of the subscription. It is `go test -tags live ./internal/agent/` in `server/`, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`.
+- **Android debug build:** it also reaches `http://127.0.0.1`, for a test server through `adb reverse`, and has a plain text field (`TestFieldActivity`) for trying the spell checker on a device.
 - **Extension ID:** the manifest's `key` pins it to `eienmdepmcdainljclahkdmdlabghgim`, the ID the helper allows. `PROOFREADER_HOST_PERMISSIONS` grants a build access to a self-hosted server at install time.
 
 `server/docs/cli-contract.md` records the `claude -p` behavior the helper depends on and how each point was checked.
@@ -146,6 +177,7 @@ npm run build               dist/, loaded unpacked
 - Signing the Windows binary, through the free open source program of SignPath Foundation.
 - The Chrome Web Store and winget.
 - macOS.
+- Android: a signed APK in the releases, and a store.
 
 ## Releases
 
