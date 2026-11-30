@@ -154,10 +154,10 @@ class FixActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize()) {
             when (val state = load) {
                 Load.Checking -> Message(palette, title = stringResource(R.string.fix_checking), text = null, busy = true)
-                Load.Unconfigured -> Message(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text)) {
+                Load.Unconfigured -> Message(palette, stringResource(R.string.fix_setup_title), stringResource(R.string.fix_setup_text), good = false) {
                     PrimaryButton(stringResource(R.string.fix_open_settings), { startActivity(Intent(this@FixActivity, SettingsActivity::class.java)); finish() })
                 }
-                is Load.Failed -> Message(palette, stringResource(R.string.fix_failed_title), errorText(this@FixActivity, state.error, state.resetsAt)) {
+                is Load.Failed -> Message(palette, stringResource(R.string.fix_failed_title), errorText(this@FixActivity, state.error, state.resetsAt), good = false) {
                     SecondaryButton(stringResource(R.string.fix_retry), { check() })
                 }
                 Load.Ready -> if (rows.isEmpty()) {
@@ -230,10 +230,14 @@ class FixActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun Message(palette: Palette, title: String, text: String?, busy: Boolean = false, action: (@Composable () -> Unit)? = null) {
+    private fun Message(palette: Palette, title: String, text: String?, busy: Boolean = false, good: Boolean = true, action: (@Composable () -> Unit)? = null) {
         Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (busy) CircularProgressIndicator(color = palette.accent) else GlyphIcon(Glyph.CHECK, palette.ok, 32.dp)
+                when {
+                    busy -> CircularProgressIndicator(color = palette.accent)
+                    good -> GlyphIcon(Glyph.CHECK, palette.ok, 32.dp)
+                    else -> GlyphIcon(Glyph.CLOSE, palette.warn, 32.dp)
+                }
                 Text(title, color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 if (text != null) Text(text, color = palette.muted, fontSize = 14.sp)
                 if (action != null) {
