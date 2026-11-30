@@ -63,14 +63,17 @@ The installer finds Claude Code by itself, because a browser does not see the PA
   - the arrows pick a row, `Enter` applies it, `Delete` ignores it and `Ctrl+Enter` applies all;
   - *Always ignore* puts a word in your dictionary, so it is not underlined on any site.
 - **The extension button:** turns checking on or off, everywhere or on the current site, and chooses between the helper of this computer and a server of your own.
-- **Advanced settings:** the shortcut, the words of the dictionary and the sites turned off.
+- **Advanced settings:** the shortcut, the pause before the sentence being typed is sent, the words of the dictionary and the sites turned off.
 
 ## What it reads and sends
 
 - **Fields it reads:** textareas, text inputs and editable areas such as the editors of Gmail, Slack or WhatsApp Web.
   - It never reads password, e-mail, number, phone, URL, card or one-time-code fields, read-only fields or code editors (CodeMirror, Monaco, Ace).
   - Google Docs draws its text on a canvas and is not supported.
-- **When it sends:** after one second without typing it sends only the lines that changed, at most three per request and two requests at a time. A long pasted text gets underlined bit by bit.
+- **When it sends:** text is checked sentence by sentence.
+  - A sentence that ends in a period, question mark or exclamation mark goes as soon as it ends, while you write the next one;
+  - the sentence you are still typing waits for a pause, one second unless you change it in the advanced settings;
+  - only sentences that changed are sent, up to eight per request and two requests at a time, and the ones already checked are remembered until the browser closes, in memory, never on disk. A long pasted text gets underlined bit by bit.
 - **Where the text goes:** to Anthropic, through your Claude Code, like any prompt you type there. You can turn checking off everywhere or on one site from the extension button.
 
 ## Your subscription, and its limits
