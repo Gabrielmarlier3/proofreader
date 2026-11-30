@@ -29,25 +29,31 @@ class ProofreaderSpellChecker : SpellCheckerService() {
         override fun onGetSentenceSuggestionsMultiple(textInfos: Array<TextInfo>, suggestionsLimit: Int): Array<SentenceSuggestionsInfo> {
             Health(this@ProofreaderSpellChecker).asked()
             val ready = Setup(this@ProofreaderSpellChecker).ready
+            val supported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) supportedAttributes else 0
             return Array(textInfos.size) { i ->
                 val info = textInfos[i]
-                suggestionsOf(info, if (ready) checker.issues(info.text, WAIT_FOR_SERVER) else emptyList())
+                suggestionsOf(info, if (ready) checker.issues(info.text, WAIT_FOR_SERVER) else emptyList(), supported)
             }
         }
     }
 
-    private fun suggestionsOf(info: TextInfo, issues: List<Issue>): SentenceSuggestionsInfo {
+    private fun suggestionsOf(info: TextInfo, issues: List<Issue>, supported: Int): SentenceSuggestionsInfo {
         val kept = apart(issues)
         val infos = kept.map { issue ->
             val words = if (issue.suggestion.isEmpty()) emptyArray() else arrayOf(issue.suggestion)
-            SuggestionsInfo(attributesOf(issue), words, info.cookie, info.sequence)
+            SuggestionsInfo(attributesOf(issue, supported), words, info.cookie, info.sequence)
         }
         return SentenceSuggestionsInfo(infos.toTypedArray(), kept.map { it.start }.toIntArray(), kept.map { it.end - it.start }.toIntArray())
     }
 
-    private fun attributesOf(issue: Issue): Int {
-        val grammar = issue.kind != Kind.SPELLING && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-        val look = if (grammar) SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_GRAMMAR_ERROR else SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO
+    private fun attributesOf(issue: Issue, supported: Int): Int {
+        val look = lookOf(issue.kind, Build.VERSION.SDK_INT, supported)
         return if (issue.suggestion.isEmpty()) look else look or SuggestionsInfo.RESULT_ATTR_HAS_RECOMMENDED_SUGGESTIONS
     }
+}
+
+// How an issue is underlined: as grammar where the field tells grammar apart, as a typo elsewhere, since Chrome only takes typos.
+fun lookOf(kind: Kind, sdk: Int, supported: Int): Int {
+    val grammar = kind != Kind.SPELLING && sdk >= Build.VERSION_CODES.S && supported and SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_GRAMMAR_ERROR != 0
+    return if (grammar) SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_GRAMMAR_ERROR else SuggestionsInfo.RESULT_ATTR_LOOKS_LIKE_TYPO
 }
