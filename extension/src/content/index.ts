@@ -24,6 +24,7 @@ interface FieldState {
   timer: ReturnType<typeof setTimeout> | undefined;
   lastInput: number;
   error: CheckError | null;
+  errorSetup: number;
   resetsAt: string | undefined;
   model: EditableModel | null;
   marks: Mark[];
@@ -40,6 +41,7 @@ let alive = true;
 let lastCount = 0;
 let requests = 0;
 let applying = false;
+let setup = 0;
 let watcher: ReturnType<typeof setInterval> | undefined;
 let drawnAt: DOMRect | null = null;
 
@@ -67,7 +69,7 @@ function stateOf(el: Field): FieldState {
   if (known) return known;
   const state: FieldState = {
     el, results: new Map(), ignored: new Set(), inflight: new Map(), timer: undefined, lastInput: 0,
-    error: null, resetsAt: undefined, model: null, marks: [], clipping: [],
+    error: null, errorSetup: 0, resetsAt: undefined, model: null, marks: [], clipping: [],
   };
   if (!isTextControl(el)) {
     new MutationObserver(() => {
@@ -137,6 +139,7 @@ async function runCheck(state: FieldState): Promise<void> {
   state.inflight.set(id, new Set(picked));
   requestRender();
   if (state.inflight.size < maxInflight && pickLines(lines, null, known).length > 0) schedule(state, 0);
+  const asked = setup;
   const response = await send<CheckResponse>({ type: "check", requestId: id, paragraphs: picked });
   state.inflight.delete(id);
   if (response?.ok) {
@@ -144,8 +147,9 @@ async function runCheck(state: FieldState): Promise<void> {
     state.error = null;
     prune(state, present);
     if (Date.now() - state.lastInput >= typingPause) schedule(state, 100);
-  } else if (response && response.error !== "aborted") {
+  } else if (response && response.error !== "aborted" && asked === setup) {
     state.error = response.error;
+    state.errorSetup = asked;
     state.resetsAt = response.resetsAt;
   }
   requestRender();
@@ -204,7 +208,7 @@ function render(): void {
   }));
   const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
   const checked = [...worth].filter((line) => state.results.has(line)).length;
-  const error = state.error ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
+  const error = state.error && state.errorSetup === setup ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
   let badge: BadgeState = { kind: "count", count: located.length };
   if (located.length === 0 && state.inflight.size > 0) badge = { kind: "checking" };
   else if (located.length === 0 && error) badge = { kind: "error", message: error.message };
@@ -453,8 +457,22 @@ function learn(words: string[] | undefined): void {
   dictionary = new Set((words ?? []).map(dictionaryKey));
 }
 
+// Forgets the errors of the connection that was replaced and checks the field being typed in again through the new one.
+function setupChanged(): void {
+  setup += 1;
+  const state = active;
+  if (state) {
+    for (const id of state.inflight.keys()) void send({ type: "abort", requestId: id });
+    state.inflight.clear();
+    state.error = null;
+    if (on()) schedule(state, 0);
+  }
+  requestRender();
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes.connection || changes.serverUrl || changes.accessKey) setupChanged();
   if (changes.dictionary) {
     learn(changes.dictionary.newValue as string[] | undefined);
     requestRender();
