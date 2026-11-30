@@ -13,11 +13,9 @@ import (
 	"syscall"
 	"time"
 
-	"proofreader"
 	"proofreader/internal/agent"
-	"proofreader/internal/check"
 	"proofreader/internal/config"
-	"proofreader/internal/pool"
+	"proofreader/internal/runner"
 	"proofreader/internal/safe"
 	"proofreader/internal/web"
 )
@@ -27,9 +25,6 @@ const (
 	healthcheckTimeout = 3 * time.Second
 	shutdownTimeout    = 15 * time.Second
 	checkTimeout       = 30 * time.Second
-	maxActive          = 2
-	maxIdle            = 30 * time.Minute
-	sweepEvery         = time.Minute
 	minAccessKey       = 32
 )
 
@@ -74,12 +69,13 @@ func run() error {
 	if err := os.MkdirAll(workDir, 0o700); err != nil {
 		return fmt.Errorf("main: create the working directory of claude: %w", err)
 	}
-	claude := agent.Config{
-		Binary:       cfg.ClaudeBinary,
-		Model:        cfg.ClaudeModel,
-		SystemPrompt: proofreader.SystemPrompt,
-		Schema:       proofreader.EditsSchema,
-		Dir:          workDir,
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	pipeline := runner.New(runner.Options{
+		Binary: cfg.ClaudeBinary,
+		Model:  cfg.ClaudeModel,
+		Dir:    workDir,
 		Env: append([]string{
 			"PATH=/usr/local/bin:/usr/bin:/bin",
 			"HOME=" + cfg.ClaudeHome,
@@ -87,28 +83,12 @@ func run() error {
 			"CLAUDE_CONFIG_DIR=" + filepath.Join(cfg.ClaudeHome, ".claude"),
 			"CLAUDE_CODE_OAUTH_TOKEN=" + token,
 		}, agent.Quiet...),
-	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	processes := &pool.Pool{
-		Start: func() (pool.Process, error) {
-			process, err := agent.Start(claude)
-			if err != nil {
-				return nil, err
-			}
-			return process, nil
-		},
-		Warm:       cfg.WarmProcesses,
-		MaxActive:  maxActive,
-		MaxIdle:    maxIdle,
-		SweepEvery: sweepEvery,
-		Now:        time.Now,
-	}
+		ChecksPerHour: cfg.ChecksPerHour,
+		Warm:          cfg.WarmProcesses,
+	})
 	server := &web.Server{
 		AccessKey:    accessKey,
-		Service:      &check.Service{Checker: processes, ChecksPerHour: cfg.ChecksPerHour, Now: time.Now},
+		Service:      pipeline.Service,
 		CheckTimeout: checkTimeout,
 	}
 	httpServer := &http.Server{
@@ -132,7 +112,7 @@ func run() error {
 	defer stopPool()
 	safe.Go("claude pool", func() {
 		defer close(poolStopped)
-		processes.Run(poolCtx)
+		pipeline.Run(poolCtx)
 	})
 	slog.Info("proofreader is ready", "port", cfg.Port, "model", cfg.ClaudeModel, "warm_processes", cfg.WarmProcesses)
 
