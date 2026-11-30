@@ -1,4 +1,6 @@
 HALF := $(shell expr $$(nproc) / 2)
+VERSION := $(shell cat ../VERSION)
+LDFLAGS := -X main.version=$(VERSION)
 
 ARCH ?= arm64
 
@@ -11,10 +13,10 @@ install:
 	go mod tidy
 
 build:
-	go build -p $(HALF) -o proofreader_binary ./cmd/proofreader
+	go build -p $(HALF) -ldflags "$(LDFLAGS)" -o proofreader_binary ./cmd/proofreader
 
 release:
-	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -p $(HALF) -trimpath -o proofreader_linux_$(ARCH) ./cmd/proofreader
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -p $(HALF) -trimpath -ldflags "$(LDFLAGS)" -o proofreader_linux_$(ARCH) ./cmd/proofreader
 
 fmt:
 	go fmt ./...

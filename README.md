@@ -102,7 +102,7 @@ In the extension, choose *Your own server* in the options and give the address a
 ## Development
 
 ```
-make dist VERSION=0.1.0     release assets in dist/release, with SHA256SUMS
+make dist                   release assets in dist/release for the version in VERSION, with SHA256SUMS
 
 cd server
 make vet test               no network, no real claude
@@ -115,6 +115,7 @@ npm run typecheck
 npm run build               dist/, loaded unpacked
 ```
 
+- **Version:** `VERSION` at the root is the only place it is written. The binaries, the extension manifest and the release file names all read it.
 - **Half of the machine:** builds and tests never use more than that.
 - **Live test:** it starts real `claude` processes and spends a little of the subscription. It is `go test -tags live ./internal/agent/` in `server/`, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`.
 - **Extension ID:** the manifest's `key` pins it to `eienmdepmcdainljclahkdmdlabghgim`, the ID the helper allows. `PROOFREADER_HOST_PERMISSIONS` grants a build access to a self-hosted server at install time.

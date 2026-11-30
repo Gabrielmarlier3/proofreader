@@ -25,7 +25,7 @@ await build({
 });
 
 const manifest = JSON.parse(readFileSync("static/manifest.json", "utf8"));
-if (process.env.PROOFREADER_VERSION) manifest.version = process.env.PROOFREADER_VERSION;
+manifest.version = process.env.PROOFREADER_VERSION ?? readFileSync("../VERSION", "utf8").trim();
 manifest.host_permissions = granted;
 writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 for (const file of ["popup.html", "options.html", "panel.css", "icons", "_locales"]) {

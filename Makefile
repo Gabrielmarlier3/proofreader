@@ -1,4 +1,4 @@
-VERSION ?= 0.1.0
+VERSION ?= $(shell cat VERSION)
 HALF := $(shell expr $$(nproc) / 2)
 OUT := dist/release
 STAGE := dist/stage
