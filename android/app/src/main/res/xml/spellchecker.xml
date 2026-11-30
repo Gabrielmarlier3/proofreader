@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<spell-checker xmlns:android="http://schemas.android.com/apk/res/android"
+    android:label="@string/spell_checker_name"
+    android:settingsActivity="dev.marliere.proofreader.SettingsActivity">
+    <subtype android:label="@string/subtype_pt_br" android:subtypeLocale="pt_BR" />
+    <subtype android:label="@string/subtype_pt_pt" android:subtypeLocale="pt_PT" />
+    <subtype android:label="@string/subtype_en_us" android:subtypeLocale="en_US" />
+    <subtype android:label="@string/subtype_en_gb" android:subtypeLocale="en_GB" />
+</spell-checker>

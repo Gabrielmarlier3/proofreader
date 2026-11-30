@@ -59,8 +59,50 @@ class CheckerTest {
     fun aWindowThatStartsMidSentenceUsesTheWholeSentence() {
         val checker = Checker(Shared({ answer(it) }))
         checker.issues("Ontem eu fui na praia amanha com os amigos. Depois", wait = 2_000)
-        val cut = checker.issues("praia amanha com os amigos. Depois a gente", wait = 2_000)
-        assertEquals(listOf(6), cut.map { it.start })
+        val cut = checker.issues("praia amanha com os amigos. Depois a gente volta amanha. E", wait = 2_000)
+        assertEquals(listOf(6, 49), cut.map { it.start })
+        assertEquals(listOf(listOf("Ontem eu fui na praia amanha com os amigos."), listOf("Depois a gente volta amanha.")), asked)
+        val short = checker.issues("amigos. Depois a gente volta amanha. E", wait = 2_000)
+        assertEquals(listOf(29), short.map { it.start })
+        assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun theSentenceBeingTypedShowsWhatACloseVersionOfItFound() {
+        val checker = Checker(Shared({ answer(it) }), pause = 50)
+        checker.issues("Tudo certo por aqui. Volto amanha cedo", wait = 2_000)
+        Thread.sleep(300)
+        val longer = checker.issues("Tudo certo por aqui. Volto amanha cedo pra casa", wait = 2_000)
+        assertEquals(listOf(27), longer.map { it.start })
+        checker.issues("Agora outra frase. Depois a gente chega amanha.", wait = 2_000)
+        val withoutPeriod = checker.issues("Agora outra frase. Depois a gente chega amanha", wait = 2_000)
+        assertEquals(listOf(40), withoutPeriod.map { it.start })
+    }
+
+    @Test
+    fun aNewRequestCancelsTheCheckWaitingForThePause() {
+        val gate = CountDownLatch(1)
+        val shared = Shared({ s -> if (s.any { it.startsWith("Primeira") }) gate.await(2, TimeUnit.SECONDS); answer(s) })
+        val checker = Checker(shared, pause = 100)
+        checker.issues("Depois a gente volta", wait = 50)
+        Thread.sleep(20)
+        Thread { Thread.sleep(250); gate.countDown() }.start()
+        checker.issues("Primeira frase pronta aqui. Depois a gente volta cedo", wait = 1_000)
+        Thread.sleep(400)
+        assertTrue(asked.none { it == listOf("Depois a gente volta") })
+    }
+
+    @Test
+    fun takingASuggestionAsksTheServerNothing() {
+        val checker = Checker(Shared({ s ->
+            asked += s
+            CheckResult.Ok(s.map { listOf(Issue(9, 15, "amanha", "amanhã", Kind.SPELLING, "r"), Issue(26, 33, "ninguem", "ninguém", Kind.SPELLING, "r")) })
+        }))
+        checker.issues("Eu volto amanha cedo, mas ninguem viu.", wait = 2_000)
+        val once = checker.issues("Eu volto amanhã cedo, mas ninguem viu.", wait = 2_000)
+        assertEquals(listOf(26), once.map { it.start })
+        val twice = checker.issues("Eu volto amanhã cedo, mas ninguém viu.", wait = 2_000)
+        assertTrue(twice.isEmpty())
         assertEquals(1, asked.size)
     }
 

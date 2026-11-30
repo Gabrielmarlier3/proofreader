@@ -2,4 +2,9 @@
 <resources>
     <string name="app_name">Proofreader</string>
     <string name="tagline">Checks what you type with Claude Haiku</string>
+    <string name="spell_checker_name">Proofreader</string>
+    <string name="subtype_pt_br">Portuguese (Brazil)</string>
+    <string name="subtype_pt_pt">Portuguese (Portugal)</string>
+    <string name="subtype_en_us">English (United States)</string>
+    <string name="subtype_en_gb">English (United Kingdom)</string>
 </resources>

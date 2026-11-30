@@ -12,7 +12,10 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
 private const val SENTENCES_PER_REQUEST = 8
+private val firstBreak = Regex("[.!?…]+[\"'”’)\\]»]*\\s+")
 private const val CHARS_PER_REQUEST = 1500
+private const val DERIVED_DEPTH = 4
+private const val DERIVED_ISSUES = 6
 
 // What every checker of the app shares: the cache, the threads that talk to the server and the pause after a failure.
 class Shared(
@@ -52,7 +55,7 @@ class Shared(
                 is CheckResult.Ok -> {
                     batch.forEachIndexed { i, sentence ->
                         val found = result.sentences.getOrNull(i).orEmpty()
-                        checks.set(sentence, found.filter { it.end <= sentence.length && sentence.substring(it.start, it.end) == it.original }.map(::narrow))
+                        remember(sentence, found.filter { it.end <= sentence.length && sentence.substring(it.start, it.end) == it.original }.map(::narrow))
                     }
                     failedAt = 0
                     lastFailure = null
@@ -64,6 +67,21 @@ class Shared(
             }
         } finally {
             batch.forEach { inflight.remove(it) }
+        }
+    }
+
+    // Keeps a sentence's issues, and those of the sentence with each of them applied, so taking a suggestion asks the server nothing.
+    private fun remember(sentence: String, issues: List<Issue>, depth: Int = 0) {
+        checks.set(sentence, issues)
+        if (depth >= DERIVED_DEPTH || issues.size > DERIVED_ISSUES) return
+        for (issue in issues) {
+            val next = sentence.substring(0, issue.start) + issue.suggestion + sentence.substring(issue.end)
+            if (next.isBlank() || checks.has(next)) continue
+            val shift = issue.suggestion.length - (issue.end - issue.start)
+            val rest = issues
+                .filter { it !== issue && (it.end <= issue.start || it.start >= issue.end) }
+                .map { if (it.start >= issue.end) it.copy(start = it.start + shift, end = it.end + shift) else it }
+            remember(next, rest, depth + 1)
         }
     }
 
@@ -89,17 +107,36 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
     private var later: ScheduledFuture<*>? = null
 
     fun issues(text: String, wait: Long, everything: Boolean = false): List<Issue> {
-        val sentences = splitSentences(text).filter { worthChecking(it.text) }
+        schedule(null)
+        val (skip, head) = if (everything) 0 to emptyList() else leadingFragment(text)
+        val sentences = splitSentences(text.substring(skip)).map { it.copy(start = it.start + skip) }.filter { worthChecking(it.text) }
         val open = if (everything) null else sentences.lastOrNull()?.takeIf { !it.closed }
-        val first = sentences.firstOrNull()
-        val cut = if (everything || first == null || first == open) null else tailOf(first.text)
-        val now = sentences.filter { it != open && !(it == first && cut != null) }.map { it.text }
-        await(shared.request(now), wait)
+        await(shared.request(sentences.filter { it != open }.map { it.text }), wait)
         schedule(open?.text)
-        return sentences.flatMap { sentence ->
-            val found = if (sentence == first && cut != null) cut else shared.checks.get(sentence.text).orEmpty()
+        return head + sentences.flatMap { sentence ->
+            val found = if (sentence == open) closestTo(sentence.text) else shared.checks.get(sentence.text).orEmpty()
             found.map { it.copy(start = it.start + sentence.start, end = it.end + sentence.start) }
         }
+    }
+
+    // A request whose window starts in the middle of a sentence: how much of it to skip and the issues of that piece, from the whole sentence.
+    private fun leadingFragment(text: String): Pair<Int, List<Issue>> {
+        val end = firstBreak.find(text) ?: return 0 to emptyList()
+        val lead = text.length - text.trimStart().length
+        val fragment = text.substring(lead, end.range.first + end.value.trimEnd().length)
+        val issues = tailOf(fragment) ?: return 0 to emptyList()
+        return end.range.last + 1 to issues.map { it.copy(start = it.start + lead, end = it.end + lead) }
+    }
+
+    // The issues known for the sentence being typed: its own, or those of the closest version checked, a word shorter or with its period.
+    private fun closestTo(text: String): List<Issue> {
+        shared.checks.get(text)?.let { return it }
+        val keys = shared.checks.keys()
+        keys.filter { it.length > text.length && it.startsWith(text) }.minByOrNull { it.length }?.let { longer ->
+            return shared.checks.get(longer).orEmpty().filter { it.end <= text.length }
+        }
+        val shorter = keys.filter { it.length < text.length && text.startsWith(it) }.maxByOrNull { it.length } ?: return emptyList()
+        return shared.checks.get(shorter).orEmpty()
     }
 
     // The issues of a cached sentence that ends with this text, for a request whose window starts in the middle of a sentence.
