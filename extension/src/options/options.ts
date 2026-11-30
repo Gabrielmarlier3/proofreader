@@ -1,7 +1,7 @@
 import { button, element, icon, icons } from "../shared/dom";
 import { releasePage, sourcePage } from "../shared/helper";
 import { counted, localizePage, t } from "../shared/i18n";
-import { loadSettings, saveSettings } from "../shared/settings";
+import { loadSettings, pauseLimits, pauseOf, saveSettings } from "../shared/settings";
 
 const keys = document.getElementById("keys") as HTMLElement;
 const changeShortcut = document.getElementById("change-shortcut") as HTMLButtonElement;
@@ -11,6 +11,20 @@ const noWords = document.getElementById("no-words") as HTMLElement;
 const sites = document.getElementById("sites") as HTMLUListElement;
 const siteCount = document.getElementById("site-count") as HTMLElement;
 const noSites = document.getElementById("no-sites") as HTMLElement;
+const pause = document.getElementById("pause") as HTMLInputElement;
+const pauseValue = document.getElementById("pause-value") as HTMLElement;
+const seconds = new Intl.NumberFormat(chrome.i18n.getUILanguage(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function secondsOf(ms: number): string {
+  return t("advanced_pause_value", seconds.format(ms / 1000));
+}
+
+// Shows the typing pause on the slider and saves it when the person lets go.
+async function showPause(): Promise<void> {
+  const { typingPause } = await loadSettings();
+  pause.value = String(pauseOf(typingPause) / 1000);
+  pauseValue.textContent = secondsOf(pauseOf(typingPause));
+}
 
 async function showShortcut(): Promise<void> {
   const commands = await chrome.commands.getAll();
@@ -70,6 +84,16 @@ async function showLists(): Promise<void> {
   );
 }
 
+pause.min = String(pauseLimits.min / 1000);
+pause.max = String(pauseLimits.max / 1000);
+pause.step = String(pauseLimits.step / 1000);
+(document.getElementById("pause-min") as HTMLElement).textContent = secondsOf(pauseLimits.min);
+(document.getElementById("pause-max") as HTMLElement).textContent = secondsOf(pauseLimits.max);
+pause.addEventListener("input", () => {
+  pauseValue.textContent = secondsOf(pauseOf(Number(pause.value) * 1000));
+});
+pause.addEventListener("change", () => void saveSettings({ typingPause: pauseOf(Number(pause.value) * 1000) }));
+
 changeShortcut.addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -83,4 +107,5 @@ const version = chrome.runtime.getManifest().version;
 (document.getElementById("source") as HTMLAnchorElement).href = sourcePage;
 (document.getElementById("installers") as HTMLAnchorElement).href = releasePage;
 void showShortcut();
+void showPause();
 void showLists();

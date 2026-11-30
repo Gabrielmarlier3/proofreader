@@ -448,5 +448,17 @@
   },
   "advanced_installers": {
     "message": "Installers"
+  },
+  "advanced_pause": {
+    "message": "Wait before checking"
+  },
+  "advanced_pause_hint": {
+    "message": "How long without typing before the sentence you are writing is sent. Sentences that end in a period, question mark or exclamation mark go at once."
+  },
+  "advanced_pause_note": {
+    "message": "Less time checks sooner, but sends more requests while you are still writing, and they count against your subscription's limits."
+  },
+  "advanced_pause_value": {
+    "message": "$1 s"
   }
 }

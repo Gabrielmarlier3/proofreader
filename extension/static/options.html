@@ -29,6 +29,14 @@
   </section>
 
   <section class="panel">
+    <div class="heading"><h2 id="pause-label" data-i18n="advanced_pause"></h2><span class="count" id="pause-value"></span></div>
+    <p data-i18n="advanced_pause_hint"></p>
+    <input type="range" class="range" id="pause" aria-labelledby="pause-label">
+    <div class="scale"><span id="pause-min"></span><span id="pause-max"></span></div>
+    <p class="note muted" data-i18n="advanced_pause_note"></p>
+  </section>
+
+  <section class="panel">
     <div class="heading"><h2 data-i18n="advanced_words"></h2><span class="count" id="word-count"></span></div>
     <p data-i18n="advanced_words_hint"></p>
     <ul class="words" id="words"></ul>

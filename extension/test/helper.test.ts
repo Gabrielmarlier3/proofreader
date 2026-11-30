@@ -37,3 +37,14 @@ describe("summary", () => {
     expect(summary({ ...working, last: { error: "subscription_limit", at: 0 } }).text).toMatch(/^O limite da sua assinatura/);
   });
 });
+
+describe("pauseOf", () => {
+  it("keeps the typing pause between 0.3 s and 3 s, in steps of 0.1 s", async () => {
+    const { pauseOf } = await import("../src/shared/settings");
+    expect(pauseOf(undefined)).toBe(1000);
+    expect(pauseOf(540)).toBe(500);
+    expect(pauseOf(50)).toBe(300);
+    expect(pauseOf(9000)).toBe(3000);
+    expect(pauseOf("2000")).toBe(1000);
+  });
+});

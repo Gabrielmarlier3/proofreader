@@ -5,12 +5,21 @@ export interface Settings {
   enabled: boolean;
   disabledSites: string[];
   dictionary: string[];
+  typingPause: number;
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, connection: "", serverUrl: "", accessKey: "" };
+
+export const pauseLimits = { min: 300, max: 3000, step: 100 };
+
+// Keeps the typing pause inside what the advanced settings offer, falling back to the default.
+export function pauseOf(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return defaults.typingPause;
+  return Math.min(pauseLimits.max, Math.max(pauseLimits.min, Math.round(value / pauseLimits.step) * pauseLimits.step));
+}
 
 // Says how checks reach claude: the local helper, unless a server was set up before the choice existed.
 export function connectionOf(settings: Pick<Settings, "connection" | "serverUrl">): Connection {

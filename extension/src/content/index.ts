@@ -1,4 +1,4 @@
-import { describe, siteEnabled, type Settings } from "../shared/settings";
+import { describe, pauseOf, siteEnabled, type Settings } from "../shared/settings";
 import type { CheckError, CheckResponse, Issue, Message } from "../shared/types";
 import { replaceInControl, replaceInEditable } from "./apply";
 import { applyEdits, planApply, planUndo, type Edit } from "./edits";
@@ -9,7 +9,6 @@ import { afterApply, dictionaryKey, locate, narrow, openUnit, pickLines, splitSe
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
-const typingPause = 1000;
 const sentencePause = 250;
 const focusPause = 300;
 const busyRetry = 500;
@@ -42,6 +41,7 @@ let alive = true;
 let lastCount = 0;
 let requests = 0;
 let applying = false;
+let typingPause = pauseOf(undefined);
 let setup = 0;
 let watcher: ReturnType<typeof setInterval> | undefined;
 let drawnAt: DOMRect | null = null;
@@ -480,6 +480,7 @@ function setupChanged(): void {
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.connection || changes.serverUrl || changes.accessKey) setupChanged();
+  if (changes.typingPause) typingPause = pauseOf(changes.typingPause.newValue);
   if (changes.dictionary) {
     learn(changes.dictionary.newValue as string[] | undefined);
     requestRender();
@@ -493,7 +494,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
   requestRender();
 });
 
-void chrome.storage.local.get(["enabled", "disabledSites", "dictionary"]).then((stored) => {
+void chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause"]).then((stored) => {
+  typingPause = pauseOf(stored.typingPause);
   settings = { enabled: (stored.enabled as boolean | undefined) ?? true, disabledSites: (stored.disabledSites as string[] | undefined) ?? [] };
   learn(stored.dictionary as string[] | undefined);
   const field = on() ? resolveField(document.activeElement) : null;

@@ -448,5 +448,17 @@
   },
   "advanced_installers": {
     "message": "Instaladores"
+  },
+  "advanced_pause": {
+    "message": "Tempo de espera"
+  },
+  "advanced_pause_hint": {
+    "message": "Quanto tempo sem digitar antes de mandar a frase que você está escrevendo. Frases terminadas com ponto, interrogação ou exclamação vão na hora."
+  },
+  "advanced_pause_note": {
+    "message": "Menos tempo corrige antes, mas manda mais pedidos enquanto você ainda escreve, e eles contam no limite da assinatura."
+  },
+  "advanced_pause_value": {
+    "message": "$1 s"
   }
 }
