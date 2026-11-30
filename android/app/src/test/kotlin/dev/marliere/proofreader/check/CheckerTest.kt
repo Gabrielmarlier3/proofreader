@@ -45,14 +45,37 @@ class CheckerTest {
     }
 
     @Test
-    fun aFailedServerIsLeftAloneForAWhile() {
+    fun aServerThatRefusedIsLeftAloneForHalfAMinute() {
         var calls = 0
-        val shared = Shared({ calls++; CheckResult.Failed("offline") })
+        var clock = 0L
+        val shared = Shared({ calls++; CheckResult.Failed("unauthorized") }, now = { clock })
         val checker = Checker(shared)
         checker.issues("Eu vou na praia amanha. Tudo certo por aqui.", wait = 1_000)
+        clock = 29_000
         checker.issues("Outra frase bem diferente agora.", wait = 1_000)
         assertEquals(1, calls)
-        assertEquals("offline", shared.lastFailure?.error)
+        clock = 31_000
+        checker.issues("Mais uma frase diferente aqui.", wait = 1_000)
+        assertEquals(2, calls)
+        assertEquals("unauthorized", shared.lastFailure?.error)
+    }
+
+    @Test
+    fun aNetworkThatWasDownIsTriedAgainSoon() {
+        var calls = 0
+        var clock = 0L
+        var down = true
+        val shared = Shared({ s -> calls++; if (down) CheckResult.Failed("dns") else answer(s) }, now = { clock })
+        val checker = Checker(shared)
+        checker.issues("Eu vou na praia amanha. Tudo certo por aqui.", wait = 1_000)
+        clock = 3_000
+        checker.issues("Eu vou na praia amanha. Tudo certo por aqui.", wait = 1_000)
+        assertEquals(1, calls)
+        down = false
+        clock = 6_000
+        val found = checker.issues("Eu vou na praia amanha. Tudo certo por aqui.", wait = 1_000)
+        assertEquals(2, calls)
+        assertEquals(listOf(16), found.map { it.start })
     }
 
     @Test

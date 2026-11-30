@@ -15,6 +15,7 @@ private const val SENTENCES_PER_REQUEST = 8
 private val firstBreak = Regex("[.!?…]+[\"'”’)\\]»]*\\s+")
 private const val CHARS_PER_REQUEST = 1500
 private const val DERIVED_DEPTH = 4
+private val networkFailures = setOf("offline", "dns", "blocked")
 private const val DERIVED_ISSUES = 6
 
 // What every checker of the app shares: the cache, the threads that talk to the server and the pause after a failure.
@@ -24,12 +25,13 @@ class Shared(
     private val workers: ExecutorService = Executors.newFixedThreadPool(2),
     val timer: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor(),
     private val retryAfter: Long = 30_000,
+    private val retryNetworkAfter: Long = 5_000,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val inflight = ConcurrentHashMap<String, Future<*>>()
 
     @Volatile
-    private var failedAt = 0L
+    private var pausedUntil = 0L
 
     @Volatile
     var lastFailure: CheckResult.Failed? = null
@@ -37,14 +39,14 @@ class Shared(
 
     // Forgets a recent failure, for a check the person asked for or a server just set up.
     fun retryNow() {
-        failedAt = 0
+        pausedUntil = 0
     }
 
     // Starts checking the sentences neither known nor on their way, unless the server failed a moment ago, and returns what to wait for.
     fun request(sentences: List<String>): List<Future<*>> {
         val waiting = sentences.mapNotNull { inflight[it] }.toMutableList()
         val missing = sentences.distinct().filter { !checks.has(it) && !inflight.containsKey(it) }
-        if (missing.isEmpty() || (failedAt > 0 && now() - failedAt < retryAfter)) return waiting
+        if (missing.isEmpty() || now() < pausedUntil) return waiting
         for (batch in batches(missing)) {
             val task = FutureTask({ run(batch) }, Unit)
             batch.forEach { inflight[it] = task }
@@ -62,11 +64,11 @@ class Shared(
                         val found = result.sentences.getOrNull(i).orEmpty()
                         remember(sentence, found.filter { it.end <= sentence.length && sentence.substring(it.start, it.end) == it.original }.map(::narrow))
                     }
-                    failedAt = 0
+                    pausedUntil = 0
                     lastFailure = null
                 }
                 is CheckResult.Failed -> {
-                    failedAt = now()
+                    pausedUntil = now() + if (result.error in networkFailures) retryNetworkAfter else retryAfter
                     lastFailure = result
                 }
             }
