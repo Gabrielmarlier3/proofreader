@@ -64,6 +64,7 @@
     <string name="settings_how_underline">Errors are underlined as you write, in apps that use the system spell checker, such as Chrome and most text fields. Tap an underline to replace it. A sentence is underlined once you start the next one.</string>
     <string name="settings_how_menu">To fix a whole passage at once, select it and choose Proofreader in the text menu.</string>
     <string name="settings_about">Proofreader %1$s, MIT license. An independent project, not affiliated with Anthropic.</string>
+    <string name="health_just_now">just now</string>
     <string name="health_title">How it is working</string>
     <string name="health_never_asked">Android has not asked Proofreader for a check yet. Open an app such as Chrome and write something.</string>
     <string name="health_asked">Android last asked for a check %1$s.</string>

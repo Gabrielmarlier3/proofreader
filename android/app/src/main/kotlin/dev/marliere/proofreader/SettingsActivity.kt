@@ -262,8 +262,12 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
-    private fun ago(at: Long): String =
-        android.text.format.DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+    // How long ago something happened, to go in the middle of a sentence.
+    private fun ago(at: Long): String {
+        val now = System.currentTimeMillis()
+        if (now - at < android.text.format.DateUtils.MINUTE_IN_MILLIS) return getString(R.string.health_just_now)
+        return android.text.format.DateUtils.getRelativeTimeSpanString(at, now, android.text.format.DateUtils.MINUTE_IN_MILLIS).toString().replaceFirstChar { it.lowercase() }
+    }
 
     @Composable
     private fun HealthCard(palette: Palette) {
