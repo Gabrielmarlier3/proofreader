@@ -35,6 +35,11 @@ class Shared(
     var lastFailure: CheckResult.Failed? = null
         private set
 
+    // Forgets a recent failure, for a check the person asked for or a server just set up.
+    fun retryNow() {
+        failedAt = 0
+    }
+
     // Starts checking the sentences neither known nor on their way, unless the server failed a moment ago, and returns what to wait for.
     fun request(sentences: List<String>): List<Future<*>> {
         val waiting = sentences.mapNotNull { inflight[it] }.toMutableList()

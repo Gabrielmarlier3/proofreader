@@ -1,0 +1,26 @@
+package dev.marliere.proofreader.check
+
+private const val CONTEXT_WORDS = 3
+
+data class Around(val before: String, val after: String)
+
+// The few words before and after an issue, as the list shows them, with an ellipsis where the text goes on.
+fun around(text: String, start: Int, end: Int, words: Int = CONTEXT_WORDS): Around {
+    val left = text.substring(0, start).substringAfterLast('\n')
+    val right = text.substring(end).substringBefore('\n')
+    val before = Regex("(?:\\S+\\s+){0,$words}\\S*$").find(left)?.value.orEmpty()
+    val after = Regex("^\\S*(?:\\s+\\S+){0,$words}").find(right)?.value.orEmpty()
+    return Around(
+        before = if (before.length < left.trimStart().length) "…$before" else before,
+        after = if (after.length < right.trimEnd().length) "$after…" else after,
+    )
+}
+
+// Applies issues to a text from its end to its start, so each one leaves the offsets of the next alone, and skips overlaps.
+fun applyIssues(text: String, issues: List<Issue>): String {
+    val kept = mutableListOf<Issue>()
+    for (issue in issues.sortedBy { it.start }) if (kept.lastOrNull()?.let { issue.start < it.end } != true) kept += issue
+    return kept.asReversed().fold(text) { current, issue ->
+        if (current.substring(issue.start, issue.end) != issue.original) current else current.substring(0, issue.start) + issue.suggestion + current.substring(issue.end)
+    }
+}

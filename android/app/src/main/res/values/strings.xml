@@ -7,4 +7,35 @@
     <string name="subtype_pt_pt">Portuguese (Portugal)</string>
     <string name="subtype_en_us">English (United States)</string>
     <string name="subtype_en_gb">English (United Kingdom)</string>
+    <string name="kind_spelling">Spelling</string>
+    <string name="kind_grammar">Grammar</string>
+    <string name="kind_punctuation">Punctuation</string>
+    <string name="fix_checking">Checking…</string>
+    <plurals name="fix_title">
+        <item quantity="one">%d correction</item>
+        <item quantity="other">%d corrections</item>
+    </plurals>
+    <string name="fix_apply_all">Apply all</string>
+    <string name="fix_copy_all">Copy the fixed text</string>
+    <string name="fix_done">Done</string>
+    <string name="fix_close">Close</string>
+    <string name="fix_remove">Remove</string>
+    <string name="fix_apply_one">Apply “%1$s”</string>
+    <string name="fix_ignore_one">Ignore “%1$s”</string>
+    <string name="fix_applied">Fixed. The text was copied too, in case the app does not replace it: paste it over.</string>
+    <string name="fix_copied">Fixed text copied</string>
+    <string name="fix_clean_title">All good in this text</string>
+    <string name="fix_clean_text">No errors were found.</string>
+    <string name="fix_failed_title">Checking failed</string>
+    <string name="fix_retry">Try again</string>
+    <string name="fix_setup_title">Set up the server first</string>
+    <string name="fix_setup_text">Proofreader checks through a server of your own. Open the app and give its address and access key.</string>
+    <string name="fix_open_settings">Open the settings</string>
+    <string name="error_offline">The server did not answer. Check the address and your network.</string>
+    <string name="error_unauthorized">The server refused the access key.</string>
+    <string name="error_rate_limited">The limit of checks per hour was reached.</string>
+    <string name="error_subscription_limit">The limit of your Claude subscription was reached.</string>
+    <string name="error_billing_guard">Checking stopped because claude ran outside the subscription. See the server\'s logs.</string>
+    <string name="error_check_failed">Checking failed. Try again.</string>
+    <string name="error_resets">%1$s Back at %2$s.</string>
 </resources>

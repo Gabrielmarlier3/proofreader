@@ -5,4 +5,35 @@
     <string name="subtype_pt_pt">Português (Portugal)</string>
     <string name="subtype_en_us">Inglês (Estados Unidos)</string>
     <string name="subtype_en_gb">Inglês (Reino Unido)</string>
+    <string name="kind_spelling">Ortografia</string>
+    <string name="kind_grammar">Gramática</string>
+    <string name="kind_punctuation">Pontuação</string>
+    <string name="fix_checking">Corrigindo…</string>
+    <plurals name="fix_title">
+        <item quantity="one">%d correção</item>
+        <item quantity="other">%d correções</item>
+    </plurals>
+    <string name="fix_apply_all">Aplicar todas</string>
+    <string name="fix_copy_all">Copiar o texto corrigido</string>
+    <string name="fix_done">Concluir</string>
+    <string name="fix_close">Fechar</string>
+    <string name="fix_remove">Remover</string>
+    <string name="fix_apply_one">Aplicar “%1$s”</string>
+    <string name="fix_ignore_one">Ignorar “%1$s”</string>
+    <string name="fix_applied">Corrigido. O texto também foi copiado, caso o app não troque sozinho: é só colar por cima.</string>
+    <string name="fix_copied">Texto corrigido copiado</string>
+    <string name="fix_clean_title">Tudo certo neste texto</string>
+    <string name="fix_clean_text">Nenhum erro encontrado.</string>
+    <string name="fix_failed_title">A correção falhou</string>
+    <string name="fix_retry">Tentar de novo</string>
+    <string name="fix_setup_title">Configure o servidor primeiro</string>
+    <string name="fix_setup_text">O Proofreader corrige por um servidor seu. Abra o app e informe o endereço e a chave de acesso.</string>
+    <string name="fix_open_settings">Abrir as configurações</string>
+    <string name="error_offline">O servidor não respondeu. Confira o endereço e a sua rede.</string>
+    <string name="error_unauthorized">O servidor recusou a chave de acesso.</string>
+    <string name="error_rate_limited">O limite de correções por hora foi atingido.</string>
+    <string name="error_subscription_limit">O limite da sua assinatura do Claude foi atingido.</string>
+    <string name="error_billing_guard">As correções pararam porque o claude rodou fora da assinatura. Veja os logs do servidor.</string>
+    <string name="error_check_failed">A correção falhou. Tente de novo.</string>
+    <string name="error_resets">%1$s Volta às %2$s.</string>
 </resources>
