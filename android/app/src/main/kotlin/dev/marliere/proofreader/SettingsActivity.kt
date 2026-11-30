@@ -66,7 +66,6 @@ import java.net.URI
 import kotlin.concurrent.thread
 
 private const val SPELL_CHECKER_SETTING = "selected_spell_checker"
-private const val SAMSUNG_SPELL_CHECKER = "com.sec.android.inputmethod/.base.spellcheckservice.SamsungIMESpellCheckerService"
 
 private sealed interface Result {
     data object None : Result
@@ -106,9 +105,9 @@ class SettingsActivity : ComponentActivity() {
 
     private val canSelect get() = checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    // Makes Proofreader the system spell checker, going through Samsung's first so Android binds it afresh.
+    // Makes Proofreader the system spell checker, clearing the choice first so Android binds it afresh.
     private fun select() {
-        Settings.Secure.putString(contentResolver, SPELL_CHECKER_SETTING, SAMSUNG_SPELL_CHECKER)
+        Settings.Secure.putString(contentResolver, SPELL_CHECKER_SETTING, "")
         Settings.Secure.putString(contentResolver, SPELL_CHECKER_SETTING, ownChecker)
         Settings.Secure.putInt(contentResolver, "spell_checker_enabled", 1)
         active = isActive()
