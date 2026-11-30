@@ -27,6 +27,7 @@ export class List {
   private view: ListView | null = null;
   private snapshot: Snapshot | null = null;
   private rowsEl: HTMLElement | null = null;
+  shortcut = "";
 
   constructor(private readonly actions: Actions, private readonly changed: () => void) {
     this.el = element("div", "panel");
@@ -341,6 +342,7 @@ export class List {
     hint(["Enter"], t("list_key_apply"));
     hint(["Del"], t("list_key_ignore"));
     hint(["Ctrl+Enter"], t("list_key_all"));
+    if (this.shortcut) hint([this.shortcut], t("list_key_open"));
     return keys;
   }
 

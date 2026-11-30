@@ -392,9 +392,24 @@ document.addEventListener(
 addEventListener("scroll", () => requestRender(), { capture: true, passive: true });
 addEventListener("resize", () => requestRender(), { passive: true });
 
+// Opens the list of the field being typed in, for the keyboard shortcut; only the frame that has the focus answers.
+function openListHere(): void {
+  if (!on() || !document.hasFocus()) return;
+  const field = active && focused(active.el) ? active.el : resolveField(document.activeElement);
+  if (!field) return;
+  activate(field);
+  overlay.openList();
+  requestRender();
+}
+
 chrome.runtime.onMessage.addListener((message: Message, _sender, reply) => {
   if (message.type === "ping") reply({ on: on() });
+  if (message.type === "open-list") openListHere();
   return false;
+});
+
+void send<string>({ type: "shortcut" }).then((keys) => {
+  if (keys) overlay.shortcut = keys;
 });
 
 function learn(words: string[] | undefined): void {

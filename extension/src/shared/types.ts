@@ -43,7 +43,9 @@ export type Message =
   | { type: "count"; count: number }
   | { type: "ping" }
   | { type: "helper-status" }
-  | { type: "open-settings" };
+  | { type: "open-settings" }
+  | { type: "open-list" }
+  | { type: "shortcut" };
 
 export interface Status {
   error: CheckError | null;

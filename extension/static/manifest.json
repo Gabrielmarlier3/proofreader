@@ -19,6 +19,14 @@
     }
   },
   "options_page": "options.html",
+  "commands": {
+    "open-list": {
+      "suggested_key": {
+        "default": "Alt+Shift+K"
+      },
+      "description": "__MSG_command_open_list__"
+    }
+  },
   "background": {
     "service_worker": "background.js",
     "type": "module"

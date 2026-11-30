@@ -125,6 +125,10 @@ export class Overlay {
     this.list.show();
   }
 
+  set shortcut(keys: string) {
+    this.list.shortcut = keys;
+  }
+
   closeList(): void {
     this.list.hide();
   }

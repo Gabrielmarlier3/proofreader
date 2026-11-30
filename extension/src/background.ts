@@ -85,6 +85,16 @@ async function showCount(tabId: number, frameId: number, count: number): Promise
   await chrome.action.setBadgeText({ tabId, text: total > 0 ? String(total) : "" });
 }
 
+// The keys that open the list, as the browser shows them, or "" when the person removed the shortcut.
+async function shortcut(): Promise<string> {
+  const commands = await chrome.commands.getAll();
+  return commands.find((c) => c.name === "open-list")?.shortcut ?? "";
+}
+
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command === "open-list" && tab?.id !== undefined) void chrome.tabs.sendMessage(tab.id, { type: "open-list" }).catch(() => undefined);
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => counts.delete(tabId));
 chrome.tabs.onUpdated.addListener((tabId, change) => {
   if (change.status === "loading") counts.delete(tabId);
@@ -100,6 +110,10 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
   }
   if (message.type === "helper-status") {
     void nativeRequest({ type: "status" }).then(sendResponse);
+    return true;
+  }
+  if (message.type === "shortcut") {
+    void shortcut().then(sendResponse, () => sendResponse(""));
     return true;
   }
   if (message.type === "open-settings") {
