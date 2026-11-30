@@ -10,7 +10,7 @@ Grammar checker for the browser: a Chromium extension (`extension/`) sends the p
 - `server/internal/agent` is the only package that starts `claude` for a check. On a server its environment is listed by hand; on a person's computer it is the session's environment passed through `agent.SessionEnv`, which drops every variable that signs in or bills another way. Never pass an environment that skipped one of the two.
 - Code that differs per system lives in `_linux.go`, `_unix.go` and `_windows.go` files; `GOOS=windows go vet ./...` must pass.
 - The model is `haiku` or `sonnet`. Never a Fable model and never fast mode: both bill usage credits in print mode.
-- Nothing about a host lives in this repository: no address, token or access key. A person types a server's address and key in the options page. Deployment files live with the server.
+- Nothing about a host lives in this repository: no address, token or access key. A person types a server's address and key in the extension's popup. Deployment files live with the server.
 - Fixture data is real: a `claude` stream used in a test is a captured one, trimmed and with identifiers replaced.
 - The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors.
 - No comment in the code besides one short line stating the purpose of a function, type or package.

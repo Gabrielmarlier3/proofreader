@@ -41,7 +41,7 @@ macOS is not supported yet.
    2. open the extensions page of the browser (`chrome://extensions`, `brave://extensions`, `edge://extensions`) and turn on developer mode;
    3. choose *Load unpacked* and pick the extracted folder.
 
-   Reload the tabs that were already open. The options page tells whether the helper is ready.
+   Reload the tabs that were already open. The extension button tells whether the helper is ready, and offers the download when it is missing.
 
 The installer finds Claude Code by itself, because a browser does not see the PATH of your terminal. When Claude Code keeps its login in a folder other than `~/.claude`, pass it with `--claude-config-dir`, or run the installer where `CLAUDE_CONFIG_DIR` is set. It registers the helper for Chrome, Chromium, Brave, Edge and Vivaldi:
 - **Linux:** one manifest in the folder of each browser you have run, `~/.config/<browser>/NativeMessagingHosts`.
@@ -54,6 +54,16 @@ The installer finds Claude Code by itself, because a browser does not see the PA
 | `proofreader uninstall [--quiet]` | Removes everything install wrote; on Windows also from *Installed apps* |
 | `proofreader serve` | Runs the HTTP server, configured by environment variables (below) |
 | `proofreader version` | Prints the version |
+
+## Using it
+
+- **Underlines:** red for spelling, amber for grammar, teal for punctuation. With the caret on one, a card shows the suggestion and its reason.
+- **The list:** the badge at the corner of the field, or `Alt+Shift+K`, opens every correction of the field beside it.
+  - *Apply all* and *Ignore all*, or only one kind after picking its filter, each with an undo;
+  - the arrows pick a row, `Enter` applies it, `Delete` ignores it and `Ctrl+Enter` applies all;
+  - *Always ignore* puts a word in your dictionary, so it is not underlined on any site.
+- **The extension button:** turns checking on or off, everywhere or on the current site, and chooses between the helper of this computer and a server of your own.
+- **Advanced settings:** the shortcut, the words of the dictionary and the sites turned off.
 
 ## What it reads and sends
 
@@ -103,7 +113,7 @@ Authorization: Bearer <access key>
 | `CHECKS_PER_HOUR` | Checks accepted per hour |
 | `WARM_PROCESSES` | `claude` processes kept started and waiting, from 0 to 4 |
 
-In the extension, choose *Your own server* in the options and give the address and the key; the browser asks for access to that address.
+In the extension button, choose *Server* and give the address and the key; the browser asks for access to that address.
 
 ## Development
 
@@ -132,7 +142,6 @@ npm run build               dist/, loaded unpacked
 
 - Signing the Windows binary, through the free open source program of SignPath Foundation.
 - The Chrome Web Store and winget.
-- A new list of corrections, with apply all, fixed actions, keyboard shortcuts and a personal dictionary, and setup from the extension button.
 - macOS.
 
 ## Releases
