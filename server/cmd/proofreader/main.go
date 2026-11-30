@@ -80,17 +80,13 @@ func run() error {
 		SystemPrompt: proofreader.SystemPrompt,
 		Schema:       proofreader.EditsSchema,
 		Dir:          workDir,
-		Env: []string{
+		Env: append([]string{
 			"PATH=/usr/local/bin:/usr/bin:/bin",
 			"HOME=" + cfg.ClaudeHome,
 			"SHELL=/bin/sh",
 			"CLAUDE_CONFIG_DIR=" + filepath.Join(cfg.ClaudeHome, ".claude"),
 			"CLAUDE_CODE_OAUTH_TOKEN=" + token,
-			"DISABLE_AUTOUPDATER=1",
-			"CLAUDE_CODE_DISABLE_AUTO_MEMORY=1",
-			"CLAUDE_CODE_DISABLE_CLAUDE_MDS=1",
-			"CLAUDE_CODE_MAX_RETRIES=2",
-		},
+		}, agent.Quiet...),
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

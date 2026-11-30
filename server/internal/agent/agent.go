@@ -115,6 +115,7 @@ func Start(cfg Config) (*Process, error) {
 		"--permission-mode", "dontAsk",
 		"--permission-prompts", "none",
 		"--restricted",
+		"--safe-mode",
 		"--strict-mcp-config",
 		"--disable-slash-commands",
 		"--no-session-persistence",

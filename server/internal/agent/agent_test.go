@@ -89,7 +89,7 @@ func TestStartGivesClaudeNoToolTheSchemaAndTheSubscriptionModel(t *testing.T) {
 		t.Fatalf("Close: %v", err)
 	}
 	seen := read(t, s.record)
-	for _, want := range []string{"[-p]", "[--input-format]\n[stream-json]", "[--output-format]\n[stream-json]", "[--model]\n[haiku]", "[--tools]\n[]\n", "[--permission-mode]\n[dontAsk]", "[--permission-prompts]\n[none]", "[--restricted]", "[--strict-mcp-config]", "[--no-session-persistence]", `[--json-schema]` + "\n" + `[{"type":"object"}]`, "[--system-prompt]\n[proofread prompt]"} {
+	for _, want := range []string{"[-p]", "[--input-format]\n[stream-json]", "[--output-format]\n[stream-json]", "[--model]\n[haiku]", "[--tools]\n[]\n", "[--permission-mode]\n[dontAsk]", "[--permission-prompts]\n[none]", "[--restricted]", "[--safe-mode]", "[--strict-mcp-config]", "[--no-session-persistence]", `[--json-schema]` + "\n" + `[{"type":"object"}]`, "[--system-prompt]\n[proofread prompt]"} {
 		if !strings.Contains(seen, want) {
 			t.Errorf("claude did not receive %q; it received:\n%s", want, seen)
 		}
