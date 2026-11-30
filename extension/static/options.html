@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Proofreader: configurações</title>
+<link rel="stylesheet" href="panel.css">
+<style>main { max-width: 560px; margin: 32px auto; padding: 0 20px; }</style>
+</head>
+<body>
+<main>
+<h1>Configurações do Proofreader</h1>
+<p class="muted">O texto vai para o seu servidor, que pergunta ao Claude Haiku pela sua assinatura. Campos de senha, e-mail, número, telefone e cartão nunca são lidos.</p>
+
+<h2>Servidor</h2>
+<form id="server">
+  <label class="field"><span>Endereço</span><input type="url" id="server-url" placeholder="https://servidor:8443" required></label>
+  <label class="field"><span>Chave de acesso</span><input type="password" id="access-key" autocomplete="off" required></label>
+  <div class="actions">
+    <button type="submit" class="primary">Salvar</button>
+    <button type="button" id="test">Testar conexão</button>
+  </div>
+  <p class="status" id="server-status"></p>
+</form>
+
+<h2>Sites desligados</h2>
+<p class="muted" id="no-sites">Nenhum. Use o botão da extensão para desligar a correção num site.</p>
+<ul class="sites" id="sites"></ul>
+</main>
+<script src="options.js"></script>
+</body>
+</html>
