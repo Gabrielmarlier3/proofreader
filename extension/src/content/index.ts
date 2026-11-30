@@ -5,7 +5,7 @@ import { applyEdits, planApply, planUndo, type Edit } from "./edits";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
-import { afterApply, dictionaryKey, locate, narrow, pickLines, splitLines, wordOf, worthChecking, type Located } from "./paragraphs";
+import { afterApply, dictionaryKey, locate, narrow, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
@@ -116,7 +116,7 @@ function prune(state: FieldState, present: Set<string>): void {
 
 async function runCheck(state: FieldState): Promise<void> {
   if (!on() || !state.el.isConnected) return;
-  const lines = splitLines(textOf(state).text);
+  const lines = splitSentences(textOf(state).text);
   const present = new Set(lines.map((l) => l.text));
   for (const [id, sent] of state.inflight) {
     if (![...sent].some((line) => present.has(line))) {
@@ -198,7 +198,7 @@ function render(): void {
     return;
   }
   const { text, model } = textOf(state);
-  const lines = splitLines(text);
+  const lines = splitSentences(text);
   const located = locate(lines, state.results, state.ignored, dictionary);
   const field = visibleBox(state.el, state.clipping);
   const measured = isTextControl(state.el) ? controlRects(state.el, located, overlay.scratch) : model ? editableRects(model, located) : [];

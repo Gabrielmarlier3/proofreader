@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, wordOf, worthChecking } from "../src/content/paragraphs";
+import { afterApply, around, ignoreKey, locate, narrow, pickLines, splitLines, splitSentences, wordOf, worthChecking } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
@@ -38,9 +38,9 @@ describe("pickLines", () => {
     expect(pickLines(splitLines("Mesma frase aqui\nMesma frase aqui"), null, () => false)).toEqual(["Mesma frase aqui"]);
   });
 
-  it("stops at three lines or 1500 characters per request, but always takes one line", () => {
+  it("stops at eight sentences or 1500 characters per request, but always takes one", () => {
     const many = splitLines(Array.from({ length: 12 }, (_, i) => `Linha número ${i}`).join("\n"));
-    expect(pickLines(many, null, () => false)).toHaveLength(3);
+    expect(pickLines(many, null, () => false)).toHaveLength(8);
     const long = splitLines(["a".repeat(1400), "b".repeat(1400)].map((t) => `Palavra ${t}`).join("\n"));
     expect(pickLines(long, null, () => false)).toHaveLength(1);
     expect(pickLines(splitLines(`Texto ${"c".repeat(1900)}`), null, () => false)).toHaveLength(1);
@@ -129,5 +129,35 @@ describe("around", () => {
     expect(around(line, at, at + 4)).toEqual({ before: "…a minha irmã, ", after: " quando agente chegou…" });
     expect(around("Fazem três semanas", 0, 5)).toEqual({ before: "", after: " três semanas" });
     expect(around("o serviço estava pessimo.", 17, 24)).toEqual({ before: "o serviço estava ", after: "." });
+  });
+});
+
+describe("splitSentences", () => {
+  it("splits each line in sentences with their offsets in the whole text", () => {
+    const text = "Linha sem ponto final\n  Eu vou na praia amanha.  Depois a gente voltamos";
+    const units = splitSentences(text);
+    expect(units).toEqual([
+      { text: "Linha sem ponto final", start: 0, closed: false },
+      { text: "Eu vou na praia amanha.", start: 24, closed: true },
+      { text: "Depois a gente voltamos", start: 49, closed: false },
+    ]);
+    for (const unit of units) expect(text.slice(unit.start, unit.start + unit.text.length)).toBe(unit.text);
+  });
+
+  it("keeps a title, a short sentence and a quote with the sentence they belong to", () => {
+    expect(splitSentences("O Sr. Silva chegou às 3.5 h. Tudo bem com você?").map((u) => u.text)).toEqual(["O Sr. Silva chegou às 3.5 h.", "Tudo bem com você?"]);
+    expect(splitSentences("Oi!!! Tudo bem por aí? Sim.")).toEqual([
+      { text: "Oi!!! Tudo bem por aí?", start: 0, closed: true },
+      { text: "Sim.", start: 23, closed: false },
+    ]);
+    expect(splitSentences('Ele disse: "Vou amanhã cedo." E foi embora!').map((u) => [u.text, u.closed])).toEqual([['Ele disse: "Vou amanhã cedo."', true], ["E foi embora!", true]]);
+    expect(splitSentences("Falei com o Dr.").at(-1)!.closed).toBe(false);
+  });
+
+  it("places the issues of each sentence in the whole text", () => {
+    const text = "Tudo certo por aqui. Eu vou amanha com os menino.";
+    const results = new Map([["Eu vou amanha com os menino.", [issue(7, 13, "amanha", "amanhã")]]]);
+    const [located] = locate(splitSentences(text), results, new Set());
+    expect(text.slice(located!.at, located!.until)).toBe("amanha");
   });
 });

@@ -108,7 +108,7 @@
     "message": "$1 corrections so far"
   },
   "list_progress": {
-    "message": "Checking… $1 of $2 paragraphs"
+    "message": "Checking… $1 of $2 sentences"
   },
   "list_close": {
     "message": "Close the list (Esc)"
@@ -165,10 +165,10 @@
     "message": "All good in this field"
   },
   "empty_text_one": {
-    "message": "No errors in the paragraph. Checking goes on as you type."
+    "message": "No errors in the sentence. Checking goes on as you type."
   },
   "empty_text_many": {
-    "message": "No errors in the $1 paragraphs. Checking goes on as you type."
+    "message": "No errors in the $1 sentences. Checking goes on as you type."
   },
   "empty_text_none": {
     "message": "Nothing to check yet. Checking starts when you write."

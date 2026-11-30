@@ -39,12 +39,12 @@ describe("listView", () => {
     const view = listView(located.slice(0, 1), "all", { checked: 3, total: 7, checking: true }, null);
     if (view.kind !== "list") throw new Error(view.kind);
     expect(view.title).toBe("1 correção até agora");
-    expect(view.progress).toBe("Corrigindo… 3 de 7 parágrafos");
+    expect(view.progress).toBe("Corrigindo… 3 de 7 frases");
     expect(view.applyLabel).toBe("Aplicar a encontrada");
   });
 
   it("says when the field is clean, and why checking stopped", () => {
-    expect(listView([], "all", { checked: 7, total: 7, checking: false }, null)).toMatchObject({ kind: "empty", title: "Tudo certo neste campo", text: "Nenhum erro nos 7 parágrafos. A correção continua enquanto você digita." });
+    expect(listView([], "all", { checked: 7, total: 7, checking: false }, null)).toMatchObject({ kind: "empty", title: "Tudo certo neste campo", text: "Nenhum erro nas 7 frases. A correção continua enquanto você digita." });
     expect(listView([], "all", done, { error: "offline", message: "O servidor não respondeu." })).toMatchObject({ kind: "error", title: "O servidor está fora de alcance" });
     expect(listView(located, "all", done, { error: "offline", message: "x" }).kind).toBe("list");
   });

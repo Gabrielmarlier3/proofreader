@@ -2,12 +2,22 @@ import type { Issue } from "../shared/types";
 
 export const maxLineChars = 2000;
 const space = /\s/;
-const maxLinesPerRequest = 3;
+const maxUnitsPerRequest = 8;
 const maxCharsPerRequest = 1500;
+const shortestSentence = 3;
+const sentencesKept = 2000;
+const titles = new Set(["sr", "sra", "srta", "dr", "dra", "prof", "profa", "av", "ex", "obs", "pág", "p", "nº", "mr", "mrs", "ms", "st"]);
+const ending = /[.!?…]+["'”’)\]»]*$/u;
+const segmenter = new Intl.Segmenter(undefined, { granularity: "sentence" });
+const sentenceMemo = new Map<string, { offset: number; text: string; closed: boolean }[]>();
 
 export interface Line {
   text: string;
   start: number;
+}
+
+export interface Unit extends Line {
+  closed: boolean;
 }
 
 export interface Located extends Issue {
@@ -27,6 +37,39 @@ export function splitLines(text: string): Line[] {
   return lines;
 }
 
+// Says whether a sentence reads as finished: it ends in a terminator, not after a title such as "Sr.", and has a few words.
+function finished(text: string): boolean {
+  if (!ending.test(text) || text.split(/\s+/).length < shortestSentence) return false;
+  const last = text.slice(text.search(/\S+$/u));
+  return !(last.endsWith(".") && titles.has(last.replace(/\.+$/u, "").toLocaleLowerCase()));
+}
+
+function sentencesOf(line: string): { offset: number; text: string; closed: boolean }[] {
+  const known = sentenceMemo.get(line);
+  if (known) return known;
+  const parts: { offset: number; text: string; closed: boolean }[] = [];
+  for (const { segment, index } of segmenter.segment(line)) {
+    const text = segment.trim();
+    if (text === "") continue;
+    const offset = index + segment.length - segment.trimStart().length;
+    const previous = parts.at(-1);
+    if (previous && !previous.closed) {
+      previous.text = line.slice(previous.offset, offset + text.length);
+      previous.closed = finished(previous.text);
+    } else {
+      parts.push({ offset, text, closed: finished(text) });
+    }
+  }
+  if (sentenceMemo.size >= sentencesKept) sentenceMemo.clear();
+  sentenceMemo.set(line, parts);
+  return parts;
+}
+
+// Splits a text in sentences, the unit that is checked and cached; a short or unfinished one joins the sentence after it.
+export function splitSentences(text: string): Unit[] {
+  return splitLines(text).flatMap((line) => sentencesOf(line.text).map((part) => ({ text: part.text, start: line.start + part.offset, closed: part.closed })));
+}
+
 export function worthChecking(text: string): boolean {
   return text.trim().length >= 3 && text.length <= maxLineChars && /\p{L}{2}/u.test(text);
 }
@@ -35,7 +78,7 @@ export function ignoreKey(line: string, issue: Pick<Issue, "start" | "original">
   return `${line}\u0000${issue.start}\u0000${issue.original}`;
 }
 
-// Chooses the lines still unknown to send next, starting with the one under the caret.
+// Chooses the sentences still unknown to send next, starting with the one under the caret.
 export function pickLines(lines: Line[], caret: number | null, known: (text: string) => boolean): string[] {
   const near = (line: Line) => (caret === null ? 0 : caret < line.start ? line.start - caret : Math.max(0, caret - (line.start + line.text.length)));
   const candidates = lines.filter((l) => worthChecking(l.text) && !known(l.text)).sort((a, b) => near(a) - near(b));
@@ -43,7 +86,7 @@ export function pickLines(lines: Line[], caret: number | null, known: (text: str
   let chars = 0;
   for (const line of candidates) {
     if (picked.includes(line.text)) continue;
-    if (picked.length >= maxLinesPerRequest || (picked.length > 0 && chars + line.text.length > maxCharsPerRequest)) break;
+    if (picked.length >= maxUnitsPerRequest || (picked.length > 0 && chars + line.text.length > maxCharsPerRequest)) break;
     picked.push(line.text);
     chars += line.text.length;
   }

@@ -108,7 +108,7 @@
     "message": "$1 correções até agora"
   },
   "list_progress": {
-    "message": "Corrigindo… $1 de $2 parágrafos"
+    "message": "Corrigindo… $1 de $2 frases"
   },
   "list_close": {
     "message": "Fechar a lista (Esc)"
@@ -165,10 +165,10 @@
     "message": "Tudo certo neste campo"
   },
   "empty_text_one": {
-    "message": "Nenhum erro no parágrafo. A correção continua enquanto você digita."
+    "message": "Nenhum erro na frase. A correção continua enquanto você digita."
   },
   "empty_text_many": {
-    "message": "Nenhum erro nos $1 parágrafos. A correção continua enquanto você digita."
+    "message": "Nenhum erro nas $1 frases. A correção continua enquanto você digita."
   },
   "empty_text_none": {
     "message": "Nada para corrigir ainda. A correção começa quando você escrever."
