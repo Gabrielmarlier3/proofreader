@@ -1,6 +1,7 @@
 package dev.marliere.proofreader
 
 import android.Manifest
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -8,6 +9,7 @@ import android.os.PowerManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.view.accessibility.AccessibilityManager
 import android.view.textservice.TextServicesManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -80,6 +82,7 @@ class SettingsActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
     private var health by mutableStateOf(HealthState(null, null, null, null))
     private var unrestricted by mutableStateOf(false)
+    private var bubbleOn by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -89,6 +92,9 @@ class SettingsActivity : ComponentActivity() {
                 active = isActive()
                 health = Health(this).state()
                 unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
+                bubbleOn = getSystemService(AccessibilityManager::class.java)
+                    ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+                    ?.any { it.resolveInfo.serviceInfo.packageName == packageName } == true
             }
         })
         setContent { ProofreaderTheme { SettingsScreen() } }
@@ -123,6 +129,7 @@ class SettingsActivity : ComponentActivity() {
             Header(palette)
             ServerCard(palette)
             CheckerCard(palette)
+            BubbleCard(palette)
             BackgroundCard(palette)
             HealthCard(palette)
             HowCard(palette)
@@ -248,6 +255,18 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    @Composable
+    private fun BubbleCard(palette: Palette) {
+        Panel(palette, stringResource(R.string.bubble_title)) {
+            Line(palette, good = bubbleOn, stringResource(if (bubbleOn) R.string.bubble_on else R.string.bubble_off))
+            Text(stringResource(R.string.bubble_privacy), color = palette.muted, fontSize = 13.sp)
+            if (!bubbleOn) {
+                PrimaryButton(stringResource(R.string.bubble_open), { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }, Modifier.fillMaxWidth())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Text(stringResource(R.string.bubble_restricted), color = palette.muted, fontSize = 13.sp)
+            }
+        }
+    }
+
     // Asks Android, with its own dialog, to let the spell checker reach the server while other apps are on screen.
     @android.annotation.SuppressLint("BatteryLife")
     private fun allowBackground() {
@@ -294,6 +313,7 @@ class SettingsActivity : ComponentActivity() {
     private fun HowCard(palette: Palette) {
         Panel(palette, stringResource(R.string.settings_how)) {
             Text(stringResource(R.string.settings_how_underline), color = palette.muted, fontSize = 13.sp)
+            Text(stringResource(R.string.settings_how_bubble), color = palette.muted, fontSize = 13.sp)
             Text(stringResource(R.string.settings_how_menu), color = palette.muted, fontSize = 13.sp)
             Text(stringResource(R.string.settings_about, BuildConfig.VERSION_NAME), color = palette.muted, fontSize = 12.sp)
         }
