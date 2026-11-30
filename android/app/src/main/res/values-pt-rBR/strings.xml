@@ -70,4 +70,8 @@
     <string name="health_answered_failed">A última correção falhou, %1$s: %2$s</string>
     <string name="health_vpn_on">A VPN estava ligada nessa correção.</string>
     <string name="health_vpn_off">A VPN estava desligada nessa correção.</string>
+    <string name="background_title">Segundo plano</string>
+    <string name="background_on">O Proofreader pode rodar em segundo plano, então corrige enquanto você escreve em outros apps.</string>
+    <string name="background_off">O Android pode pôr o Proofreader para dormir ou deixá-lo sem internet enquanto você escreve em outros apps, e aí nada é sublinhado.</string>
+    <string name="background_allow">Permitir em segundo plano</string>
 </resources>

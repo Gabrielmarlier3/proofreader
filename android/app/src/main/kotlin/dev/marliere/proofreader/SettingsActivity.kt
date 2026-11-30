@@ -1,7 +1,10 @@
 package dev.marliere.proofreader
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.PowerManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -77,6 +80,7 @@ private sealed interface Result {
 class SettingsActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
     private var health by mutableStateOf(HealthState(null, null, null, null))
+    private var unrestricted by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,6 +89,7 @@ class SettingsActivity : ComponentActivity() {
             if (event == Lifecycle.Event.ON_RESUME) {
                 active = isActive()
                 health = Health(this).state()
+                unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
             }
         })
         setContent { ProofreaderTheme { SettingsScreen() } }
@@ -119,6 +124,7 @@ class SettingsActivity : ComponentActivity() {
             Header(palette)
             ServerCard(palette)
             CheckerCard(palette)
+            BackgroundCard(palette)
             HealthCard(palette)
             HowCard(palette)
         }
@@ -240,6 +246,20 @@ class SettingsActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+
+    // Asks Android, with its own dialog, to let the spell checker reach the server while other apps are on screen.
+    @android.annotation.SuppressLint("BatteryLife")
+    private fun allowBackground() {
+        startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+    }
+
+    @Composable
+    private fun BackgroundCard(palette: Palette) {
+        Panel(palette, stringResource(R.string.background_title)) {
+            Line(palette, good = unrestricted, stringResource(if (unrestricted) R.string.background_on else R.string.background_off))
+            if (!unrestricted) PrimaryButton(stringResource(R.string.background_allow), { allowBackground() }, Modifier.fillMaxWidth())
         }
     }
 
