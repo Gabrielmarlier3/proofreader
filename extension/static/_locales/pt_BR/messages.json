@@ -92,78 +92,6 @@
   "popup_reload": {
     "message": "Esta aba foi aberta antes da extensão. Recarregue para a correção começar nela."
   },
-  "options_title": {
-    "message": "Configurações do Proofreader"
-  },
-  "options_intro": {
-    "message": "O Proofreader pergunta ao Claude Haiku pela sua assinatura do Claude. Campos de senha, e-mail, número, telefone e cartão nunca são lidos."
-  },
-  "options_connection": {
-    "message": "Conexão"
-  },
-  "options_local": {
-    "message": "Neste computador"
-  },
-  "options_local_hint": {
-    "message": "O ajudante instalado aqui roda o Claude Code com o seu login."
-  },
-  "options_server": {
-    "message": "Servidor próprio"
-  },
-  "options_server_hint": {
-    "message": "Um servidor seu roda o Proofreader e o Claude Code para os seus aparelhos."
-  },
-  "options_checking_helper": {
-    "message": "Verificando o ajudante…"
-  },
-  "options_recheck": {
-    "message": "Verificar de novo"
-  },
-  "options_address": {
-    "message": "Endereço"
-  },
-  "options_key": {
-    "message": "Chave de acesso"
-  },
-  "options_save": {
-    "message": "Salvar"
-  },
-  "options_test": {
-    "message": "Testar conexão"
-  },
-  "options_sites": {
-    "message": "Sites desligados"
-  },
-  "options_no_sites": {
-    "message": "Nenhum. Use o botão da extensão para desligar a correção num site."
-  },
-  "options_turn_on": {
-    "message": "Ligar de novo"
-  },
-  "options_https": {
-    "message": "Use um endereço que comece com https://."
-  },
-  "options_permission": {
-    "message": "Sem a permissão para esse endereço a extensão não consegue falar com o servidor."
-  },
-  "options_saved": {
-    "message": "Salvo."
-  },
-  "options_testing": {
-    "message": "Testando…"
-  },
-  "options_test_ok": {
-    "message": "Conectado: o servidor corrigiu um texto de teste."
-  },
-  "options_test_text": {
-    "message": "Teste de conexão feito às $1."
-  },
-  "options_helper_ready": {
-    "message": "Pronto. Ajudante $1, Claude Code logado com a assinatura do Claude$2."
-  },
-  "options_helper_no_claude": {
-    "message": "Ajudante $1 instalado, mas o Claude Code não respondeu em $2. Rode o instalador de novo."
-  },
   "filter_all": {
     "message": "Todas"
   },
@@ -451,5 +379,74 @@
   },
   "popup_advanced": {
     "message": "Configurações avançadas ›"
+  },
+  "advanced_title": {
+    "message": "Configurações avançadas"
+  },
+  "advanced_intro": {
+    "message": "A conexão e o liga e desliga ficam no botão da extensão, na barra do navegador."
+  },
+  "advanced_shortcut": {
+    "message": "Atalho de teclado"
+  },
+  "advanced_shortcut_hint": {
+    "message": "Abre a lista de correções do campo em que você está escrevendo."
+  },
+  "advanced_change_shortcut": {
+    "message": "Mudar atalho"
+  },
+  "advanced_shortcut_note": {
+    "message": "Abre a página de atalhos do navegador, onde dá para escolher outra combinação."
+  },
+  "advanced_no_shortcut": {
+    "message": "Sem atalho"
+  },
+  "advanced_words": {
+    "message": "Palavras ignoradas"
+  },
+  "advanced_words_hint": {
+    "message": "Palavras que você mandou ignorar sempre. Elas não são marcadas em nenhum site."
+  },
+  "advanced_no_words": {
+    "message": "Nenhuma palavra. Numa correção da lista, use \"Ignorar sempre\" para uma palavra que não deve ser marcada."
+  },
+  "advanced_remove_word": {
+    "message": "Voltar a marcar “$1”"
+  },
+  "word_count_one": {
+    "message": "$1 palavra"
+  },
+  "word_count_many": {
+    "message": "$1 palavras"
+  },
+  "advanced_sites": {
+    "message": "Sites desligados"
+  },
+  "site_count_one": {
+    "message": "$1 site"
+  },
+  "site_count_many": {
+    "message": "$1 sites"
+  },
+  "advanced_no_sites": {
+    "message": "Nenhum. Desligue a correção num site pelo botão da extensão ou pela lista do campo."
+  },
+  "advanced_turn_on": {
+    "message": "Ligar de novo"
+  },
+  "advanced_about": {
+    "message": "Sobre"
+  },
+  "advanced_version": {
+    "message": "Proofreader $1, licença MIT. Projeto independente, sem ligação com a Anthropic."
+  },
+  "advanced_privacy": {
+    "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. O texto dos outros campos vai para a Anthropic pelo seu Claude Code, como qualquer pergunta que você faz nele."
+  },
+  "advanced_source": {
+    "message": "Código-fonte"
+  },
+  "advanced_installers": {
+    "message": "Instaladores"
   }
 }

@@ -1,4 +1,4 @@
-import { t } from "../shared/i18n";
+import { counted, t } from "../shared/i18n";
 import { titleOf } from "../shared/settings";
 import type { CheckError, Kind } from "../shared/types";
 import { around, wordOf, type Located } from "./paragraphs";
@@ -32,11 +32,6 @@ export type ListView =
   | { kind: "empty"; title: string; text: string }
   | { kind: "error"; title: string; text: string };
 
-
-// Picks the singular or the plural text of a count.
-export function counted(n: number, one: string, many: string): string {
-  return n === 1 ? t(one, "1") : t(many, String(n));
-}
 
 // What the list of a field shows: its issues by kind, the progress of a long text, or why there is nothing to show.
 export function listView(issues: Located[], wanted: Filter, progress: Progress, error: { error: CheckError; message: string } | null): ListView {

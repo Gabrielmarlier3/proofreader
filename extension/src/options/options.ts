@@ -1,132 +1,86 @@
-import { localizePage, t } from "../shared/i18n";
-import { connectionOf, describe, loadSettings, saveSettings } from "../shared/settings";
-import type { CheckError, CheckResponse, Connection, HelperStatus } from "../shared/types";
+import { button, element, icon, icons } from "../shared/dom";
+import { releasePage, sourcePage } from "../shared/helper";
+import { counted, localizePage, t } from "../shared/i18n";
+import { loadSettings, saveSettings } from "../shared/settings";
 
-const form = document.getElementById("server") as HTMLFormElement;
-const serverUrl = document.getElementById("server-url") as HTMLInputElement;
-const accessKey = document.getElementById("access-key") as HTMLInputElement;
-const test = document.getElementById("test") as HTMLButtonElement;
-const serverStatus = document.getElementById("server-status") as HTMLElement;
+const keys = document.getElementById("keys") as HTMLElement;
+const changeShortcut = document.getElementById("change-shortcut") as HTMLButtonElement;
+const words = document.getElementById("words") as HTMLUListElement;
+const wordCount = document.getElementById("word-count") as HTMLElement;
+const noWords = document.getElementById("no-words") as HTMLElement;
 const sites = document.getElementById("sites") as HTMLUListElement;
-const localPanel = document.getElementById("local-panel") as HTMLElement;
-const serverPanel = document.getElementById("server-panel") as HTMLElement;
-const helperStatus = document.getElementById("helper-status") as HTMLElement;
-const recheck = document.getElementById("recheck") as HTMLButtonElement;
-const radios = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="connection"]'));
+const siteCount = document.getElementById("site-count") as HTMLElement;
 const noSites = document.getElementById("no-sites") as HTMLElement;
 
-function say(text: string, error: boolean): void {
-  serverStatus.textContent = text;
-  serverStatus.classList.toggle("error", error);
-}
-
-function originOf(value: string): string | null {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" ? url.origin : null;
-  } catch {
-    return null;
+async function showShortcut(): Promise<void> {
+  const commands = await chrome.commands.getAll();
+  const shortcut = commands.find((c) => c.name === "open-list")?.shortcut ?? "";
+  if (!shortcut) {
+    keys.textContent = t("advanced_no_shortcut");
+    return;
   }
+  const parts: (HTMLElement | string)[] = [];
+  shortcut.split("+").forEach((key, i) => {
+    if (i > 0) parts.push(element("span", "", "+"));
+    parts.push(element("kbd", "", key));
+  });
+  keys.replaceChildren(...parts);
 }
 
-async function showSites(): Promise<void> {
-  const { disabledSites } = await loadSettings();
-  noSites.hidden = disabledSites.length > 0;
+function initial(host: string): string {
+  return host.replace(/^(www|web|app|docs|mail)\./, "").charAt(0);
+}
+
+// Lists the dictionary and the sites turned off, each with a button that undoes it.
+async function showLists(): Promise<void> {
+  const settings = await loadSettings();
+  wordCount.textContent = counted(settings.dictionary.length, "word_count_one", "word_count_many");
+  noWords.hidden = settings.dictionary.length > 0;
+  words.hidden = settings.dictionary.length === 0;
+  words.replaceChildren(
+    ...settings.dictionary.map((word) => {
+      const item = element("li");
+      const remove = button("", undefined, t("advanced_remove_word", word));
+      remove.setAttribute("aria-label", remove.title);
+      remove.append(icon(icons.close, 13, 2.4));
+      remove.addEventListener("click", async () => {
+        const current = (await loadSettings()).dictionary;
+        await saveSettings({ dictionary: current.filter((w) => w !== word) });
+      });
+      item.append(element("span", "", word), remove);
+      return item;
+    }),
+  );
+  siteCount.textContent = counted(settings.disabledSites.length, "site_count_one", "site_count_many");
+  noSites.hidden = settings.disabledSites.length > 0;
+  sites.hidden = settings.disabledSites.length === 0;
   sites.replaceChildren(
-    ...disabledSites.map((host) => {
-      const item = document.createElement("li");
-      const name = document.createElement("span");
-      name.textContent = host;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.textContent = t("options_turn_on");
-      remove.onclick = async () => {
+    ...settings.disabledSites.map((host) => {
+      const item = element("li");
+      const badge = element("span", "initial", initial(host));
+      badge.setAttribute("aria-hidden", "true");
+      const turnOn = button("btn quiet", t("advanced_turn_on"));
+      turnOn.addEventListener("click", async () => {
         const current = (await loadSettings()).disabledSites;
         await saveSettings({ disabledSites: current.filter((h) => h !== host) });
-        await showSites();
-      };
-      item.append(name, remove);
+      });
+      item.append(badge, element("span", "host", host), turnOn);
       return item;
     }),
   );
 }
 
-form.onsubmit = (event) => {
-  event.preventDefault();
-  const origin = originOf(serverUrl.value);
-  if (!origin) {
-    say(t("options_https"), true);
-    return;
-  }
-  void chrome.permissions.request({ origins: [`${origin}/*`] }).then(async (granted) => {
-    if (!granted) {
-      say(t("options_permission"), true);
-      return;
-    }
-    await saveSettings({ serverUrl: origin, accessKey: accessKey.value.trim() });
-    serverUrl.value = origin;
-    say(t("options_saved"), false);
-  });
-};
+changeShortcut.addEventListener("click", () => void chrome.tabs.create({ url: "chrome://extensions/shortcuts" }));
 
-test.onclick = async () => {
-  say(t("options_testing"), false);
-  const time = new Date().toLocaleTimeString(chrome.i18n.getUILanguage());
-  const response = (await chrome.runtime.sendMessage({
-    type: "check",
-    requestId: `options-${Date.now()}`,
-    paragraphs: [t("options_test_text", time)],
-  })) as CheckResponse;
-  if (response.ok) say(t("options_test_ok"), false);
-  else say(describe({ error: response.error, resetsAt: response.resetsAt }), true);
-};
-
-interface HelperReply {
-  ok: boolean;
-  status?: HelperStatus;
-  error?: CheckError;
-}
-
-function describeHelper(reply: HelperReply): { text: string; error: boolean } {
-  if (!reply.ok || !reply.status) return { text: describe({ error: reply.error ?? "helper_crashed" }), error: true };
-  const status = reply.status;
-  if (status.problem === "not_configured") return { text: describe({ error: "helper_unconfigured" }), error: true };
-  if (!status.login) return { text: t("options_helper_no_claude", status.version, status.claude ?? "?"), error: true };
-  if (!status.login.loggedIn) return { text: describe({ error: "not_logged_in" }), error: true };
-  if (status.login.authMethod !== "claude.ai") return { text: describe({ error: "no_subscription" }), error: true };
-  const plan = status.login.subscriptionType ? ` (${status.login.subscriptionType})` : "";
-  return { text: t("options_helper_ready", status.version, plan), error: false };
-}
-
-async function showHelper(): Promise<void> {
-  helperStatus.textContent = t("options_checking_helper");
-  helperStatus.classList.remove("error");
-  const reply = (await chrome.runtime.sendMessage({ type: "helper-status" })) as HelperReply;
-  const shown = describeHelper(reply);
-  helperStatus.textContent = shown.text;
-  helperStatus.classList.toggle("error", shown.error);
-}
-
-function showConnection(connection: Connection): void {
-  for (const radio of radios) radio.checked = radio.value === connection;
-  localPanel.hidden = connection !== "local";
-  serverPanel.hidden = connection !== "server";
-  if (connection === "local") void showHelper();
-}
-
-for (const radio of radios) {
-  radio.onchange = async () => {
-    const connection = radio.value as Connection;
-    await saveSettings({ connection });
-    showConnection(connection);
-  };
-}
-recheck.onclick = () => void showHelper();
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "local" && (changes.dictionary || changes.disabledSites)) void showLists();
+});
 
 localizePage();
-void loadSettings().then((settings) => {
-  serverUrl.value = settings.serverUrl;
-  accessKey.value = settings.accessKey;
-  showConnection(connectionOf(settings));
-});
-void showSites();
+const version = chrome.runtime.getManifest().version;
+(document.getElementById("version") as HTMLElement).textContent = version;
+(document.getElementById("about") as HTMLElement).textContent = t("advanced_version", version);
+(document.getElementById("source") as HTMLAnchorElement).href = sourcePage;
+(document.getElementById("installers") as HTMLAnchorElement).href = releasePage;
+void showShortcut();
+void showLists();

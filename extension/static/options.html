@@ -3,42 +3,50 @@
 <head>
 <meta charset="utf-8">
 <title>Proofreader</title>
-<link rel="stylesheet" href="panel.css">
-<style>main { max-width: 560px; margin: 32px auto; padding: 0 20px; }</style>
+<link rel="stylesheet" href="ui.css">
 </head>
-<body>
+<body class="advanced">
 <main>
-<h1 data-i18n="options_title"></h1>
-<p class="muted" data-i18n="options_intro"></p>
+  <header>
+    <span class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11.5l4.5 4.5L19 6.5"/><path d="M5 20.5h14" stroke="#ff8a8f"/></svg>
+    </span>
+    <div>
+      <h1 data-i18n="advanced_title"></h1>
+      <p data-i18n="advanced_intro"></p>
+    </div>
+    <span class="pill" id="version"></span>
+  </header>
 
-<h2 data-i18n="options_connection"></h2>
-<div class="choices">
-  <label class="choice"><input type="radio" name="connection" value="local" id="connection-local">
-    <span><strong data-i18n="options_local"></strong><br><span class="muted" data-i18n="options_local_hint"></span></span></label>
-  <label class="choice"><input type="radio" name="connection" value="server" id="connection-server">
-    <span><strong data-i18n="options_server"></strong><br><span class="muted" data-i18n="options_server_hint"></span></span></label>
-</div>
+  <section class="panel">
+    <h2 data-i18n="advanced_shortcut"></h2>
+    <p data-i18n="advanced_shortcut_hint"></p>
+    <div class="shortcut">
+      <span class="keys" id="keys"></span>
+      <button type="button" class="btn big quiet" id="change-shortcut" data-i18n="advanced_change_shortcut"></button>
+    </div>
+    <p class="note muted" data-i18n="advanced_shortcut_note"></p>
+  </section>
 
-<section id="local-panel">
-  <p class="status" id="helper-status" data-i18n="options_checking_helper"></p>
-  <div class="actions"><button type="button" id="recheck" data-i18n="options_recheck"></button></div>
-</section>
+  <section class="panel">
+    <div class="heading"><h2 data-i18n="advanced_words"></h2><span class="count" id="word-count"></span></div>
+    <p data-i18n="advanced_words_hint"></p>
+    <ul class="words" id="words"></ul>
+    <p class="empty" id="no-words" data-i18n="advanced_no_words"></p>
+  </section>
 
-<section id="server-panel" hidden>
-<form id="server">
-  <label class="field"><span data-i18n="options_address"></span><input type="url" id="server-url" placeholder="https://servidor:8443" required></label>
-  <label class="field"><span data-i18n="options_key"></span><input type="password" id="access-key" autocomplete="off" required></label>
-  <div class="actions">
-    <button type="submit" class="primary" data-i18n="options_save"></button>
-    <button type="button" id="test" data-i18n="options_test"></button>
-  </div>
-  <p class="status" id="server-status"></p>
-</form>
-</section>
+  <section class="panel">
+    <div class="heading"><h2 data-i18n="advanced_sites"></h2><span class="count" id="site-count"></span></div>
+    <ul class="sites" id="sites"></ul>
+    <p class="empty" id="no-sites" data-i18n="advanced_no_sites"></p>
+  </section>
 
-<h2 data-i18n="options_sites"></h2>
-<p class="muted" id="no-sites" data-i18n="options_no_sites"></p>
-<ul class="sites" id="sites"></ul>
+  <section class="panel">
+    <h2 data-i18n="advanced_about"></h2>
+    <p id="about"></p>
+    <p data-i18n="advanced_privacy"></p>
+    <p class="links"><a id="source" target="_blank" data-i18n="advanced_source"></a><a id="installers" target="_blank" data-i18n="advanced_installers"></a></p>
+  </section>
 </main>
 <script src="options.js"></script>
 </body>

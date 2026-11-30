@@ -92,78 +92,6 @@
   "popup_reload": {
     "message": "This tab was open before the extension. Reload it for checking to start here."
   },
-  "options_title": {
-    "message": "Proofreader options"
-  },
-  "options_intro": {
-    "message": "Proofreader asks Claude Haiku through your Claude subscription. Password, e-mail, number, phone and card fields are never read."
-  },
-  "options_connection": {
-    "message": "Connection"
-  },
-  "options_local": {
-    "message": "This computer"
-  },
-  "options_local_hint": {
-    "message": "The helper installed here runs Claude Code with your login."
-  },
-  "options_server": {
-    "message": "Your own server"
-  },
-  "options_server_hint": {
-    "message": "A server of yours runs Proofreader and Claude Code for your devices."
-  },
-  "options_checking_helper": {
-    "message": "Checking the helper…"
-  },
-  "options_recheck": {
-    "message": "Check again"
-  },
-  "options_address": {
-    "message": "Address"
-  },
-  "options_key": {
-    "message": "Access key"
-  },
-  "options_save": {
-    "message": "Save"
-  },
-  "options_test": {
-    "message": "Test connection"
-  },
-  "options_sites": {
-    "message": "Sites turned off"
-  },
-  "options_no_sites": {
-    "message": "None. Use the extension button to turn checking off on a site."
-  },
-  "options_turn_on": {
-    "message": "Turn on again"
-  },
-  "options_https": {
-    "message": "Use an address that starts with https://."
-  },
-  "options_permission": {
-    "message": "Without permission for this address the extension cannot reach the server."
-  },
-  "options_saved": {
-    "message": "Saved."
-  },
-  "options_testing": {
-    "message": "Testing…"
-  },
-  "options_test_ok": {
-    "message": "Connected: the server checked a test text."
-  },
-  "options_test_text": {
-    "message": "Connection test made at $1."
-  },
-  "options_helper_ready": {
-    "message": "Ready. Helper $1, Claude Code signed in with the Claude subscription$2."
-  },
-  "options_helper_no_claude": {
-    "message": "Helper $1 is installed, but Claude Code did not answer at $2. Run the installer again."
-  },
   "filter_all": {
     "message": "All"
   },
@@ -451,5 +379,74 @@
   },
   "popup_advanced": {
     "message": "Advanced settings ›"
+  },
+  "advanced_title": {
+    "message": "Advanced settings"
+  },
+  "advanced_intro": {
+    "message": "The connection and the on and off switches are in the extension button, in the browser's toolbar."
+  },
+  "advanced_shortcut": {
+    "message": "Keyboard shortcut"
+  },
+  "advanced_shortcut_hint": {
+    "message": "Opens the list of corrections of the field you are writing in."
+  },
+  "advanced_change_shortcut": {
+    "message": "Change shortcut"
+  },
+  "advanced_shortcut_note": {
+    "message": "Opens the browser's shortcuts page, where you can pick other keys."
+  },
+  "advanced_no_shortcut": {
+    "message": "No shortcut"
+  },
+  "advanced_words": {
+    "message": "Ignored words"
+  },
+  "advanced_words_hint": {
+    "message": "Words you told the extension to always ignore. They are not underlined on any site."
+  },
+  "advanced_no_words": {
+    "message": "No words. In the list, use \"Always ignore\" on a word that should not be underlined."
+  },
+  "advanced_remove_word": {
+    "message": "Underline “$1” again"
+  },
+  "word_count_one": {
+    "message": "$1 word"
+  },
+  "word_count_many": {
+    "message": "$1 words"
+  },
+  "advanced_sites": {
+    "message": "Sites turned off"
+  },
+  "site_count_one": {
+    "message": "$1 site"
+  },
+  "site_count_many": {
+    "message": "$1 sites"
+  },
+  "advanced_no_sites": {
+    "message": "None. Turn checking off on a site from the extension button or the list of a field."
+  },
+  "advanced_turn_on": {
+    "message": "Turn back on"
+  },
+  "advanced_about": {
+    "message": "About"
+  },
+  "advanced_version": {
+    "message": "Proofreader $1, MIT license. An independent project, not affiliated with Anthropic."
+  },
+  "advanced_privacy": {
+    "message": "Password, e-mail, number, phone and card fields and code editors are never read. The text of other fields goes to Anthropic through your Claude Code, like any prompt you type there."
+  },
+  "advanced_source": {
+    "message": "Source code"
+  },
+  "advanced_installers": {
+    "message": "Installers"
   }
 }

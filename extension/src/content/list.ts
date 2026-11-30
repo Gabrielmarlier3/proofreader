@@ -1,9 +1,9 @@
-import { t } from "../shared/i18n";
+import { counted, t } from "../shared/i18n";
 import { button, clamp, element, icon, icons, place } from "../shared/dom";
 import type { Actions, Snapshot, Undo } from "./model";
 import type { Located } from "./paragraphs";
 import type { Box } from "./rects";
-import { counted, listView, type Filter, type ListView, type Row } from "./view";
+import { listView, type Filter, type ListView, type Row } from "./view";
 
 const gap = 6;
 const beside = 12;

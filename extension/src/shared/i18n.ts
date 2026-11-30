@@ -16,3 +16,8 @@ export function localizePage(root: ParentNode = document): void {
   });
   document.documentElement.lang = chrome.i18n.getUILanguage();
 }
+
+// Picks the singular or the plural text of a count.
+export function counted(n: number, one: string, many: string): string {
+  return n === 1 ? t(one, "1") : t(many, String(n));
+}
