@@ -12,13 +12,17 @@ import (
 // HostName is the native messaging name the extension connects to.
 const HostName = "dev.marliere.proofreader"
 
+// ExtensionIDs lists the extension builds the host answers: the one loaded from the release zip, pinned by its manifest key.
+var ExtensionIDs = []string{"eienmdepmcdainljclahkdmdlabghgim"}
+
 // Layout says where everything the installer writes lives on this computer.
 type Layout struct {
-	Home   string
-	Binary string
-	Config string
-	Log    string
-	Work   string
+	Home          string
+	BrowserConfig string
+	Binary        string
+	Config        string
+	Log           string
+	Work          string
 }
 
 // Config is what install records for the native host to start claude.

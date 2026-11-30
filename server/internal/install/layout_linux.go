@@ -26,10 +26,11 @@ func LinuxLayout(home, configHome, stateHome string) Layout {
 	}
 	state := filepath.Join(stateHome, "proofreader")
 	return Layout{
-		Home:   home,
-		Binary: filepath.Join(home, ".local", "bin", "proofreader"),
-		Config: filepath.Join(configHome, "proofreader", "config.json"),
-		Log:    filepath.Join(state, "host.log"),
-		Work:   filepath.Join(state, "work"),
+		Home:          home,
+		BrowserConfig: configHome,
+		Binary:        filepath.Join(home, ".local", "bin", "proofreader"),
+		Config:        filepath.Join(configHome, "proofreader", "config.json"),
+		Log:           filepath.Join(state, "host.log"),
+		Work:          filepath.Join(state, "work"),
 	}
 }

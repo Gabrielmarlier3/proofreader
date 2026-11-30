@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -8,9 +9,20 @@ import (
 
 var version = "dev"
 
+// shownError is an error a command already explained to the person.
+type shownError struct{ error }
+
+func (e shownError) Unwrap() error { return e.error }
+
 const usage = `proofreader %s
 
 Usage:
+  proofreader install      install the helper for this user and register it in the browsers
+      --claude PATH              Claude Code binary to use (default: found automatically)
+      --claude-config-dir DIR    CLAUDE_CONFIG_DIR of the login to use (default: $CLAUDE_CONFIG_DIR)
+      --quiet                    print errors only
+  proofreader uninstall    remove everything install wrote (--quiet: print errors only)
+  proofreader status       show what is installed and which Claude login the helper uses
   proofreader serve        run the HTTP server configured by environment variables
   proofreader healthcheck  ask the local HTTP server for its health
   proofreader version      print the version
@@ -20,7 +32,10 @@ The browser starts proofreader itself as a native messaging host.
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
-		fmt.Fprintln(os.Stderr, "proofreader:", err)
+		var shown shownError
+		if !errors.As(err, &shown) {
+			fmt.Fprintln(os.Stderr, "proofreader:", err)
+		}
 		os.Exit(1)
 	}
 }
@@ -34,6 +49,12 @@ func run(args []string) error {
 		return nil
 	}
 	switch args[0] {
+	case "install":
+		return runInstall(args[1:])
+	case "uninstall":
+		return runUninstall(args[1:])
+	case "status":
+		return runStatus()
 	case "serve":
 		return serve()
 	case "healthcheck":
