@@ -19,12 +19,35 @@ const copied = [
   "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "wordBreak", "overflowWrap",
 ] as const;
 
-// The visible content area of a field in viewport coordinates, without borders and scrollbars.
-export function visibleBox(el: HTMLElement): Box {
+function innerBox(el: Element): Box {
   const rect = el.getBoundingClientRect();
   const left = rect.left + el.clientLeft;
   const top = rect.top + el.clientTop;
   return { left, top, right: left + el.clientWidth, bottom: top + el.clientHeight };
+}
+
+function parentOf(node: Element): Element | null {
+  return node.parentElement ?? ((node.getRootNode() as ShadowRoot).host ?? null);
+}
+
+// The ancestors of a field that cut off what overflows them, such as a box that scrolls the editor inside it.
+export function clippers(el: Element): Element[] {
+  const found: Element[] = [];
+  for (let node = parentOf(el); node && node !== document.body && node !== document.documentElement; node = parentOf(node)) {
+    const style = getComputedStyle(node);
+    if (style.overflowX !== "visible" || style.overflowY !== "visible") found.push(node);
+  }
+  return found;
+}
+
+// The part of a field's content area that can be seen: inside the window and every ancestor that clips it, or null when none can.
+export function visibleBox(el: Element, clipping: Element[] = []): Box | null {
+  let box: Box | null = clip(innerBox(el), { left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+  for (const node of clipping) {
+    if (!box) return null;
+    box = clip(box, innerBox(node));
+  }
+  return box;
 }
 
 export function clip(rect: Box, box: Box): Box | null {

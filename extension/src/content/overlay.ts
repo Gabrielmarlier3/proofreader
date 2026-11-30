@@ -1,5 +1,5 @@
 import { t } from "../shared/i18n";
-import { button, element, icon, icons, place } from "../shared/dom";
+import { button, clamp, element, icon, icons, place } from "../shared/dom";
 import { List } from "./list";
 import type { Actions, Mark, Snapshot } from "./model";
 import { wordOf, type Located } from "./paragraphs";
@@ -102,7 +102,7 @@ export class Overlay {
     const height = 20;
     const width = this.badge.offsetWidth || 20;
     const top = field.bottom - field.top < 48 ? (field.top + field.bottom) / 2 - height / 2 : field.bottom - height - 4;
-    place(this.badge, field.right - width - 4, top);
+    place(this.badge, clamp(field.right - width - 4, 4, innerWidth - width - 4), clamp(top, 4, innerHeight - height - 4));
   }
 
   showCard(mark: Mark): void {

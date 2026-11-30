@@ -6,7 +6,7 @@ import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } fr
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
 import { afterApply, dictionaryKey, locate, narrow, pickLines, splitLines, wordOf, worthChecking, type Located } from "./paragraphs";
-import { clip, controlRects, editableRects, visibleBox, type Box } from "./rects";
+import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 
 const typingPause = 1000;
@@ -27,6 +27,7 @@ interface FieldState {
   resetsAt: string | undefined;
   model: EditableModel | null;
   marks: Mark[];
+  clipping: Element[];
 }
 
 const host = topHost();
@@ -66,7 +67,7 @@ function stateOf(el: Field): FieldState {
   if (known) return known;
   const state: FieldState = {
     el, results: new Map(), ignored: new Set(), inflight: new Map(), timer: undefined, lastInput: 0,
-    error: null, resetsAt: undefined, model: null, marks: [],
+    error: null, resetsAt: undefined, model: null, marks: [], clipping: [],
   };
   if (!isTextControl(el)) {
     new MutationObserver(() => {
@@ -195,11 +196,11 @@ function render(): void {
   const { text, model } = textOf(state);
   const lines = splitLines(text);
   const located = locate(lines, state.results, state.ignored, dictionary);
-  const field = visibleBox(state.el);
+  const field = visibleBox(state.el, state.clipping);
   const measured = isTextControl(state.el) ? controlRects(state.el, located, overlay.scratch) : model ? editableRects(model, located) : [];
   state.marks = located.map((issue, i) => ({
     issue,
-    boxes: (measured[i] ?? []).map((b) => clip(b, field)).filter((b): b is Box => b !== null),
+    boxes: (measured[i] ?? []).map((b) => (field ? clip(b, field) : null)).filter((b): b is Box => b !== null),
   }));
   const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
   const checked = [...worth].filter((line) => state.results.has(line)).length;
@@ -342,6 +343,7 @@ function activate(field: Field): void {
   overlay.closeList();
   if (active) resizes.unobserve(active.el);
   active = stateOf(field);
+  active.clipping = clippers(field);
   resizes.observe(field);
   schedule(active, focusPause);
 }
