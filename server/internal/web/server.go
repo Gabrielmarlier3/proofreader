@@ -21,10 +21,11 @@ const (
 	maxBody           = 64 << 10
 	maxParagraphs     = 20
 	maxParagraphChars = 2000
+	defaultLocale     = "pt-BR"
 )
 
 type Checker interface {
-	Check(ctx context.Context, paragraphs []string) ([]check.Paragraph, error)
+	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
 }
 
 type Server struct {
@@ -55,6 +56,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 	}
 	var request struct {
 		Paragraphs []string `json:"paragraphs"`
+		Locale     string   `json:"locale"`
 	}
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
 	decoder.DisallowUnknownFields()
@@ -67,7 +69,10 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
 		return
 	}
-	if len(request.Paragraphs) == 0 || len(request.Paragraphs) > maxParagraphs {
+	if request.Locale == "" {
+		request.Locale = defaultLocale
+	}
+	if _, known := check.Languages[request.Locale]; !known || len(request.Paragraphs) == 0 || len(request.Paragraphs) > maxParagraphs {
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
 		return
 	}
@@ -80,7 +85,7 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 
 	ctx, cancel := context.WithTimeout(r.Context(), s.CheckTimeout)
 	defer cancel()
-	result, err := s.Service.Check(ctx, request.Paragraphs)
+	result, err := s.Service.Check(ctx, request.Paragraphs, request.Locale)
 	var limit *agent.LimitError
 	switch {
 	case err == nil:

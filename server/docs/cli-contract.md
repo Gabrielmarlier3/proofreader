@@ -23,6 +23,7 @@ claude -p --input-format stream-json --output-format stream-json --verbose
 | Nothing is printed before the first message, so a process can be started ahead of time and wait on stdin. | Process left waiting for 8 seconds before the message. |
 | Haiku thinks even with `--effort low` (about 250 thinking tokens for one paragraph). Without thinking it missed errors in English paragraphs, so thinking stays on. | Runs with and without `MAX_THINKING_TOKENS=0`. |
 | The prompt alone did not stop Haiku from flagging chat abbreviations or from writing reasons in English. The descriptions in the schema fixed both for mixed paragraphs; a paragraph only in English still got reasons in English until the last line of the prompt said who reads them. | Runs of the same six paragraphs before and after the descriptions, and of three English paragraphs before and after the last line. |
+| With `reason_language` in the message, named in the schema description and in the last line of the prompt, reasons follow it whatever the language of the paragraph: English reasons for Portuguese text and Portuguese reasons for English text. | Live test with both crossings. |
 | `--bare` cannot be used: it never reads an OAuth token. | `claude --help`. |
 | Closing stdin ends the process with exit code 0. | Every probe run. |
 

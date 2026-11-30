@@ -17,12 +17,14 @@ const key = "0123456789abcdef0123456789abcdef"
 
 type fake struct {
 	got    []string
+	locale string
 	result []check.Paragraph
 	err    error
 }
 
-func (f *fake) Check(ctx context.Context, paragraphs []string) ([]check.Paragraph, error) {
+func (f *fake) Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error) {
 	f.got = paragraphs
+	f.locale = locale
 	return f.result, f.err
 }
 
@@ -51,8 +53,15 @@ func TestCheckAnswersWithTheIssuesOfEachParagraph(t *testing.T) {
 	if got := strings.TrimSpace(response.Body.String()); got != want {
 		t.Fatalf("body %s, want %s", got, want)
 	}
-	if len(f.got) != 1 || f.got[0] != "Eu vou na praia amanha." {
-		t.Fatalf("service received %q", f.got)
+	if len(f.got) != 1 || f.got[0] != "Eu vou na praia amanha." || f.locale != "pt-BR" {
+		t.Fatalf("service received %q in %q, want the paragraph in pt-BR, the default", f.got, f.locale)
+	}
+}
+
+func TestCheckPassesTheLocaleTheExtensionAsksFor(t *testing.T) {
+	f := &fake{result: []check.Paragraph{{Issues: []check.Issue{}}}}
+	if response := post(t, server(f), "Bearer "+key, `{"paragraphs":["She dont"],"locale":"en"}`); response.Code != http.StatusOK || f.locale != "en" {
+		t.Fatalf("status %d, locale %q, want 200 and en", response.Code, f.locale)
 	}
 }
 
@@ -82,6 +91,7 @@ func TestCheckRefusesRequestsOutsideTheLimits(t *testing.T) {
 		"blank paragraph":      {`{"paragraphs":["  "]}`, http.StatusBadRequest},
 		"paragraph too long":   {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars+1) + `"]}`, http.StatusBadRequest},
 		"body over the limit":  {`{"paragraphs":["` + strings.Repeat("a", maxBody) + `"]}`, http.StatusRequestEntityTooLarge},
+		"unknown locale":       {`{"paragraphs":["x"],"locale":"fr"}`, http.StatusBadRequest},
 		"longest paragraph ok": {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars) + `"]}`, http.StatusOK},
 	}
 	for name, c := range cases {

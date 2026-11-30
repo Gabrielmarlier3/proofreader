@@ -23,6 +23,9 @@ var (
 
 var kinds = map[string]bool{"spelling": true, "grammar": true, "punctuation": true}
 
+// Languages names, for claude, the language of the reasons for each locale a client may ask for.
+var Languages = map[string]string{"pt-BR": "Brazilian Portuguese", "en": "English"}
+
 type Checker interface {
 	Check(ctx context.Context, input string) (json.RawMessage, error)
 }
@@ -63,15 +66,23 @@ type output struct {
 	} `json:"paragraphs"`
 }
 
-// Check finds the errors of each paragraph, in the order given.
-func (s *Service) Check(ctx context.Context, paragraphs []string) ([]Paragraph, error) {
+// Check finds the errors of each paragraph, in the order given, with reasons in the language of locale.
+func (s *Service) Check(ctx context.Context, paragraphs []string, locale string) ([]Paragraph, error) {
+	language, ok := Languages[locale]
+	if !ok {
+		return nil, fmt.Errorf("check: no reason language for locale %q", locale)
+	}
 	if err := s.admit(); err != nil {
 		return nil, err
 	}
 	var input bytes.Buffer
 	encoder := json.NewEncoder(&input)
 	encoder.SetEscapeHTML(false)
-	if err := encoder.Encode(map[string][]string{"paragraphs": paragraphs}); err != nil {
+	request := struct {
+		ReasonLanguage string   `json:"reason_language"`
+		Paragraphs     []string `json:"paragraphs"`
+	}{language, paragraphs}
+	if err := encoder.Encode(request); err != nil {
 		return nil, fmt.Errorf("check: encode paragraphs: %w", err)
 	}
 	raw, err := s.Checker.Check(ctx, strings.TrimSpace(input.String()))

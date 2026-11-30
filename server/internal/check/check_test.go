@@ -145,10 +145,10 @@ func (r *recorder) Check(ctx context.Context, input string) (json.RawMessage, er
 func TestCheckSendsTheParagraphsAsJSONWithoutEscapingHTML(t *testing.T) {
 	r := &recorder{output: json.RawMessage(`{"paragraphs":[{"index":0,"edits":[]}]}`)}
 	s := &Service{Checker: r, ChecksPerHour: 10, Now: time.Now}
-	if _, err := s.Check(context.Background(), []string{`<b>"oi"</b> & tchau`}); err != nil {
+	if _, err := s.Check(context.Background(), []string{`<b>"oi"</b> & tchau`}, "pt-BR"); err != nil {
 		t.Fatalf("Check: %v", err)
 	}
-	if want := `{"paragraphs":["<b>\"oi\"</b> & tchau"]}`; r.inputs[0] != want {
+	if want := `{"reason_language":"Brazilian Portuguese","paragraphs":["<b>\"oi\"</b> & tchau"]}`; r.inputs[0] != want {
 		t.Fatalf("claude received %s, want %s", r.inputs[0], want)
 	}
 }
@@ -158,15 +158,15 @@ func TestCheckRefusesChecksBeyondTheHourlyCap(t *testing.T) {
 	r := &recorder{output: json.RawMessage(`{"paragraphs":[]}`)}
 	s := &Service{Checker: r, ChecksPerHour: 2, Now: func() time.Time { return now }}
 	for i := 0; i < 2; i++ {
-		if _, err := s.Check(context.Background(), []string{"x"}); err != nil {
+		if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); err != nil {
 			t.Fatalf("Check %d: %v", i+1, err)
 		}
 	}
-	if _, err := s.Check(context.Background(), []string{"x"}); !errors.Is(err, ErrRateLimited) {
+	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); !errors.Is(err, ErrRateLimited) {
 		t.Fatalf("third Check returned %v, want ErrRateLimited", err)
 	}
 	now = now.Add(time.Hour)
-	if _, err := s.Check(context.Background(), []string{"x"}); err != nil {
+	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); err != nil {
 		t.Fatalf("Check an hour later: %v", err)
 	}
 	if len(r.inputs) != 3 {
@@ -177,15 +177,32 @@ func TestCheckRefusesChecksBeyondTheHourlyCap(t *testing.T) {
 func TestCheckRefusesEveryCheckAfterClaudeRanOutsideTheSubscription(t *testing.T) {
 	r := &recorder{err: fmt.Errorf("%w: key source %q", agent.ErrBilling, "ANTHROPIC_API_KEY")}
 	s := &Service{Checker: r, ChecksPerHour: 10, Now: time.Now}
-	if _, err := s.Check(context.Background(), []string{"x"}); !errors.Is(err, ErrBlocked) || !errors.Is(err, agent.ErrBilling) {
+	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); !errors.Is(err, ErrBlocked) || !errors.Is(err, agent.ErrBilling) {
 		t.Fatalf("Check returned %v, want ErrBlocked carrying ErrBilling", err)
 	}
 	r.err = nil
 	r.output = json.RawMessage(`{"paragraphs":[]}`)
-	if _, err := s.Check(context.Background(), []string{"x"}); !errors.Is(err, ErrBlocked) {
+	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); !errors.Is(err, ErrBlocked) {
 		t.Fatalf("second Check returned %v, want ErrBlocked until a restart", err)
 	}
 	if len(r.inputs) != 1 {
 		t.Fatalf("claude received %d checks, want none after the block", len(r.inputs))
+	}
+}
+
+func TestCheckAsksForReasonsInTheLanguageOfTheLocale(t *testing.T) {
+	r := &recorder{output: json.RawMessage(`{"paragraphs":[{"index":0,"edits":[]}]}`)}
+	s := &Service{Checker: r, ChecksPerHour: 10, Now: time.Now}
+	if _, err := s.Check(context.Background(), []string{"She dont"}, "en"); err != nil {
+		t.Fatalf("Check: %v", err)
+	}
+	if want := `{"reason_language":"English","paragraphs":["She dont"]}`; r.inputs[0] != want {
+		t.Fatalf("claude received %s, want %s", r.inputs[0], want)
+	}
+	if _, err := s.Check(context.Background(), []string{"x"}, "fr"); err == nil {
+		t.Fatal("Check accepted a locale with no reason language")
+	}
+	if len(r.inputs) != 1 {
+		t.Fatalf("claude received %d checks, want none for the unknown locale", len(r.inputs))
 	}
 }

@@ -68,9 +68,11 @@ func TestLiveCheckOnAWaitingProcessFindsTheErrorsAndReportsItsTimes(t *testing.T
 		input string
 		want  []string
 	}{
-		{`{"paragraphs":["Eu vou na praia amanha com os menino."]}`, []string{"amanhã", "meninos"}},
-		{`{"paragraphs":["She dont like it, and we was late."]}`, []string{"doesn't", "were"}},
-		{`{"paragraphs":["Tudo certo por aqui, vc vem hoje?"]}`, nil},
+		{`{"reason_language":"Brazilian Portuguese","paragraphs":["Eu vou na praia amanha com os menino."]}`, []string{"amanhã", "meninos"}},
+		{`{"reason_language":"Brazilian Portuguese","paragraphs":["She dont like it, and we was late."]}`, []string{"were"}},
+		{`{"reason_language":"English","paragraphs":["Eu vou na praia amanha com os menino."]}`, []string{"amanhã", "meninos"}},
+		{`{"reason_language":"English","paragraphs":["Their going to the store tomorow."]}`, []string{"tomorrow"}},
+		{`{"reason_language":"Brazilian Portuguese","paragraphs":["Tudo certo por aqui, vc vem hoje?"]}`, nil},
 	}
 	for i, text := range texts {
 		process, err := Start(liveConfig(t))

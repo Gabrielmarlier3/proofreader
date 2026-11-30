@@ -35,7 +35,7 @@
                 },
                 "reason": {
                   "type": "string",
-                  "description": "One sentence of at most 15 words, written in Brazilian Portuguese, even when the paragraph is in English."
+                  "description": "One sentence of at most 15 words, written in the language named by reason_language in the input, whatever the language of the paragraph."
                 }
               },
               "required": [
