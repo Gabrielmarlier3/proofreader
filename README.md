@@ -24,14 +24,14 @@ field → content script → service worker → native messaging (or HTTPS) → 
 macOS is not supported yet.
 
 1. **Claude Code**, signed in with your Claude account (Pro or Max). Install it from https://code.claude.com/docs/en/setup, run `claude` once and sign in.
-2. **The helper**, from the release assets:
-   - **Windows:** download `proofreader-<version>-windows-amd64.exe` (or `-arm64.exe`) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
+2. **The helper**, from the [latest release](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
+   - **Windows:** download [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
      - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;
      - with Smart App Control turned on, Windows 11 blocks unsigned programs and offers no way around it.
-   - **Linux:** extract `proofreader-<version>-linux-amd64.tar.gz` (or `-arm64`) and run `./proofreader install`. It puts the binary in `~/.local/bin`.
+   - **Linux:** download [`proofreader-linux-amd64.tar.gz`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-amd64.tar.gz) (or [`-arm64`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-arm64.tar.gz)), extract it and run `./proofreader install`. It puts the binary in `~/.local/bin`.
      - Browsers installed as Flatpak or Snap cannot start a native helper, and the installer names the ones it finds. The Chromium that Ubuntu installs by default is a Snap.
 3. **The extension:**
-   1. extract `proofreader-<version>-extension.zip`;
+   1. download and extract [`proofreader-extension.zip`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-extension.zip);
    2. open the extensions page of the browser (`chrome://extensions`, `brave://extensions`, `edge://extensions`) and turn on developer mode;
    3. choose *Load unpacked* and pick the extracted folder.
 
