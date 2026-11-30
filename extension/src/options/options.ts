@@ -1,3 +1,4 @@
+import { localizePage, t } from "../shared/i18n";
 import { connectionOf, describe, loadSettings, saveSettings } from "../shared/settings";
 import type { CheckError, CheckResponse, Connection, HelperStatus } from "../shared/types";
 
@@ -38,7 +39,7 @@ async function showSites(): Promise<void> {
       name.textContent = host;
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "Ligar de novo";
+      remove.textContent = t("options_turn_on");
       remove.onclick = async () => {
         const current = (await loadSettings()).disabledSites;
         await saveSettings({ disabledSites: current.filter((h) => h !== host) });
@@ -54,29 +55,29 @@ form.onsubmit = (event) => {
   event.preventDefault();
   const origin = originOf(serverUrl.value);
   if (!origin) {
-    say("Use um endereço que comece com https://.", true);
+    say(t("options_https"), true);
     return;
   }
   void chrome.permissions.request({ origins: [`${origin}/*`] }).then(async (granted) => {
     if (!granted) {
-      say("Sem a permissão para esse endereço a extensão não consegue falar com o servidor.", true);
+      say(t("options_permission"), true);
       return;
     }
     await saveSettings({ serverUrl: origin, accessKey: accessKey.value.trim() });
     serverUrl.value = origin;
-    say("Salvo.", false);
+    say(t("options_saved"), false);
   });
 };
 
 test.onclick = async () => {
-  say("Testando…", false);
-  const time = new Date().toLocaleTimeString("pt-BR");
+  say(t("options_testing"), false);
+  const time = new Date().toLocaleTimeString(chrome.i18n.getUILanguage());
   const response = (await chrome.runtime.sendMessage({
     type: "check",
     requestId: `options-${Date.now()}`,
-    paragraphs: [`Teste de conexão feito às ${time}.`],
+    paragraphs: [t("options_test_text", time)],
   })) as CheckResponse;
-  if (response.ok) say("Conectado: o servidor corrigiu um texto de teste.", false);
+  if (response.ok) say(t("options_test_ok"), false);
   else say(describe({ error: response.error, resetsAt: response.resetsAt }), true);
 };
 
@@ -90,15 +91,15 @@ function describeHelper(reply: HelperReply): { text: string; error: boolean } {
   if (!reply.ok || !reply.status) return { text: describe({ error: reply.error ?? "helper_crashed" }), error: true };
   const status = reply.status;
   if (status.problem === "not_configured") return { text: describe({ error: "helper_unconfigured" }), error: true };
-  if (!status.login) return { text: `Ajudante ${status.version} instalado, mas o Claude Code não respondeu em ${status.claude ?? "?"}. Rode o instalador de novo.`, error: true };
+  if (!status.login) return { text: t("options_helper_no_claude", status.version, status.claude ?? "?"), error: true };
   if (!status.login.loggedIn) return { text: describe({ error: "not_logged_in" }), error: true };
   if (status.login.authMethod !== "claude.ai") return { text: describe({ error: "no_subscription" }), error: true };
   const plan = status.login.subscriptionType ? ` (${status.login.subscriptionType})` : "";
-  return { text: `Pronto. Ajudante ${status.version}, Claude Code logado com a assinatura do Claude${plan}.`, error: false };
+  return { text: t("options_helper_ready", status.version, plan), error: false };
 }
 
 async function showHelper(): Promise<void> {
-  helperStatus.textContent = "Verificando o ajudante…";
+  helperStatus.textContent = t("options_checking_helper");
   helperStatus.classList.remove("error");
   const reply = (await chrome.runtime.sendMessage({ type: "helper-status" })) as HelperReply;
   const shown = describeHelper(reply);
@@ -122,6 +123,7 @@ for (const radio of radios) {
 }
 recheck.onclick = () => void showHelper();
 
+localizePage();
 void loadSettings().then((settings) => {
   serverUrl.value = settings.serverUrl;
   accessKey.value = settings.accessKey;

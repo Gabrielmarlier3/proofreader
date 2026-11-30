@@ -1,0 +1,170 @@
+{
+  "extension_name": {
+    "message": "Proofreader"
+  },
+  "extension_description": {
+    "message": "Fixes spelling, grammar and punctuation as you type, with Claude Haiku."
+  },
+  "kind_spelling": {
+    "message": "Spelling"
+  },
+  "kind_grammar": {
+    "message": "Grammar"
+  },
+  "kind_punctuation": {
+    "message": "Punctuation"
+  },
+  "action_remove": {
+    "message": "Remove"
+  },
+  "action_apply_title": {
+    "message": "Apply the suggestion"
+  },
+  "action_ignore": {
+    "message": "Ignore"
+  },
+  "badge_checking": {
+    "message": "Checking…"
+  },
+  "badge_open_list": {
+    "message": "See all corrections"
+  },
+  "status_none": {
+    "message": "No check yet."
+  },
+  "status_ok": {
+    "message": "Working."
+  },
+  "status_resets": {
+    "message": "$1 It comes back at $2."
+  },
+  "error_not_configured": {
+    "message": "Set the server address and the access key in the options."
+  },
+  "error_offline": {
+    "message": "The server did not answer. Check its address and your network."
+  },
+  "error_unauthorized": {
+    "message": "The server refused the access key."
+  },
+  "error_rate_limited": {
+    "message": "The hourly limit of checks was reached."
+  },
+  "error_subscription_limit": {
+    "message": "The usage limit of your Claude subscription was reached."
+  },
+  "error_billing_guard": {
+    "message": "Checks stopped because claude ran outside the subscription. See the logs of the helper or the server."
+  },
+  "error_check_failed": {
+    "message": "The check failed. It tries again as you type."
+  },
+  "error_aborted": {
+    "message": "The check was cancelled."
+  },
+  "error_helper_missing": {
+    "message": "The Proofreader helper is not installed on this computer. Download and run the installer."
+  },
+  "error_helper_forbidden": {
+    "message": "The installed helper does not recognize this extension. Run the installer again."
+  },
+  "error_helper_crashed": {
+    "message": "The Proofreader helper stopped. It opens again on the next check."
+  },
+  "error_helper_unconfigured": {
+    "message": "The helper is installed without knowing where Claude Code is. Run the installer again."
+  },
+  "error_not_logged_in": {
+    "message": "Claude Code is not signed in. Run claude in a terminal and sign in with your Claude account."
+  },
+  "error_no_subscription": {
+    "message": "Claude Code is signed in without a Claude subscription. Run claude, use /login and sign in with your Claude account."
+  },
+  "popup_tagline": {
+    "message": "Fixes what you type with Claude Haiku."
+  },
+  "popup_enabled": {
+    "message": "Checking on"
+  },
+  "popup_site": {
+    "message": "On for"
+  },
+  "popup_reload": {
+    "message": "Reload this tab (F5) for checking to start here."
+  },
+  "popup_options": {
+    "message": "Options"
+  },
+  "options_title": {
+    "message": "Proofreader options"
+  },
+  "options_intro": {
+    "message": "Proofreader asks Claude Haiku through your Claude subscription. Password, e-mail, number, phone and card fields are never read."
+  },
+  "options_connection": {
+    "message": "Connection"
+  },
+  "options_local": {
+    "message": "This computer"
+  },
+  "options_local_hint": {
+    "message": "The helper installed here runs Claude Code with your login."
+  },
+  "options_server": {
+    "message": "Your own server"
+  },
+  "options_server_hint": {
+    "message": "A server of yours runs Proofreader and Claude Code for your devices."
+  },
+  "options_checking_helper": {
+    "message": "Checking the helper…"
+  },
+  "options_recheck": {
+    "message": "Check again"
+  },
+  "options_address": {
+    "message": "Address"
+  },
+  "options_key": {
+    "message": "Access key"
+  },
+  "options_save": {
+    "message": "Save"
+  },
+  "options_test": {
+    "message": "Test connection"
+  },
+  "options_sites": {
+    "message": "Sites turned off"
+  },
+  "options_no_sites": {
+    "message": "None. Use the extension button to turn checking off on a site."
+  },
+  "options_turn_on": {
+    "message": "Turn on again"
+  },
+  "options_https": {
+    "message": "Use an address that starts with https://."
+  },
+  "options_permission": {
+    "message": "Without permission for this address the extension cannot reach the server."
+  },
+  "options_saved": {
+    "message": "Saved."
+  },
+  "options_testing": {
+    "message": "Testing…"
+  },
+  "options_test_ok": {
+    "message": "Connected: the server checked a test text."
+  },
+  "options_test_text": {
+    "message": "Connection test made at $1."
+  },
+  "options_helper_ready": {
+    "message": "Ready. Helper $1, Claude Code signed in with the Claude subscription$2."
+  },
+  "options_helper_no_claude": {
+    "message": "Helper $1 is installed, but Claude Code did not answer at $2. Run the installer again."
+  }
+}

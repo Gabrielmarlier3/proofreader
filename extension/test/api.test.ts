@@ -29,8 +29,8 @@ group("settings", () => {
 
   it("explains the last check in Portuguese", () => {
     expect(describe(null)).toBe("Nenhuma correção feita ainda.");
-    expect(describe({ error: null })).toBe("Conectado ao servidor.");
-    expect(describe({ error: "offline" })).toContain("Tailscale");
+    expect(describe({ error: null })).toBe("Funcionando.");
+    expect(describe({ error: "offline" })).toBe("O servidor não respondeu. Confira o endereço e a sua rede.");
     expect(describe({ error: "subscription_limit", resetsAt: "2026-11-30T15:00:00Z" })).toMatch(/Volta às \d{2}:\d{2}\.$/);
   });
 });

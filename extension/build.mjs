@@ -32,7 +32,7 @@ if (process.env.PROOFREADER_VERSION) manifest.version = process.env.PROOFREADER_
 if (config) manifest.host_permissions = [`${config.serverUrl}/*`];
 writeFileSync("dist/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
 writeFileSync("dist/config.json", JSON.stringify(config ?? { serverUrl: "", accessKey: "" }) + "\n");
-for (const file of ["popup.html", "options.html", "panel.css", "icons"]) {
+for (const file of ["popup.html", "options.html", "panel.css", "icons", "_locales"]) {
   cpSync(`static/${file}`, `dist/${file}`, { recursive: true });
 }
 console.log(config ? `built dist/ for ${config.serverUrl}` : "built dist/ without a server; set it in the options page");

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Proofreader</title>
@@ -8,18 +8,18 @@
 </head>
 <body>
 <h1>Proofreader</h1>
-<p class="muted">Corrige o que você digita com o Claude Haiku.</p>
+<p class="muted" data-i18n="popup_tagline"></p>
 <div class="row" style="margin-top: 12px">
-  <label for="enabled">Correção ligada</label>
+  <label for="enabled" data-i18n="popup_enabled"></label>
   <input type="checkbox" id="enabled">
 </div>
 <div class="row" id="site-row" hidden>
-  <label for="site">Ligada em <strong id="site-name"></strong></label>
+  <label for="site"><span data-i18n="popup_site"></span> <strong id="site-name"></strong></label>
   <input type="checkbox" id="site">
 </div>
-<p class="status error" id="reload" hidden>Recarregue esta aba (F5) para a correção começar nela.</p>
+<p class="status error" id="reload" hidden data-i18n="popup_reload"></p>
 <p class="status" id="status"></p>
-<p style="margin-top: 12px"><a href="options.html" target="_blank" id="options">Configurações</a></p>
+<p style="margin-top: 12px"><a href="options.html" target="_blank" id="options" data-i18n="popup_options"></a></p>
 <script src="popup.js"></script>
 </body>
 </html>

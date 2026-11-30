@@ -1,0 +1,170 @@
+{
+  "extension_name": {
+    "message": "Proofreader"
+  },
+  "extension_description": {
+    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com o Claude Haiku."
+  },
+  "kind_spelling": {
+    "message": "Ortografia"
+  },
+  "kind_grammar": {
+    "message": "Gramática"
+  },
+  "kind_punctuation": {
+    "message": "Pontuação"
+  },
+  "action_remove": {
+    "message": "Remover"
+  },
+  "action_apply_title": {
+    "message": "Aplicar a sugestão"
+  },
+  "action_ignore": {
+    "message": "Ignorar"
+  },
+  "badge_checking": {
+    "message": "Corrigindo…"
+  },
+  "badge_open_list": {
+    "message": "Ver todas as correções"
+  },
+  "status_none": {
+    "message": "Nenhuma correção feita ainda."
+  },
+  "status_ok": {
+    "message": "Funcionando."
+  },
+  "status_resets": {
+    "message": "$1 Volta às $2."
+  },
+  "error_not_configured": {
+    "message": "Falta configurar o endereço do servidor e a chave de acesso nas opções."
+  },
+  "error_offline": {
+    "message": "O servidor não respondeu. Confira o endereço e a sua rede."
+  },
+  "error_unauthorized": {
+    "message": "O servidor recusou a chave de acesso."
+  },
+  "error_rate_limited": {
+    "message": "O limite de correções por hora foi atingido."
+  },
+  "error_subscription_limit": {
+    "message": "O limite da sua assinatura do Claude foi atingido."
+  },
+  "error_billing_guard": {
+    "message": "As correções pararam porque o claude rodou fora da assinatura. Veja os logs do ajudante ou do servidor."
+  },
+  "error_check_failed": {
+    "message": "A correção falhou. Ela tenta de novo enquanto você digita."
+  },
+  "error_aborted": {
+    "message": "A correção foi cancelada."
+  },
+  "error_helper_missing": {
+    "message": "O ajudante do Proofreader não está instalado neste computador. Baixe e rode o instalador."
+  },
+  "error_helper_forbidden": {
+    "message": "O ajudante instalado não reconhece esta extensão. Rode o instalador de novo."
+  },
+  "error_helper_crashed": {
+    "message": "O ajudante do Proofreader parou. Ele abre de novo na próxima correção."
+  },
+  "error_helper_unconfigured": {
+    "message": "O ajudante está instalado sem saber onde está o Claude Code. Rode o instalador de novo."
+  },
+  "error_not_logged_in": {
+    "message": "O Claude Code não está logado. Rode claude no terminal e entre com a sua conta do Claude."
+  },
+  "error_no_subscription": {
+    "message": "O Claude Code está logado sem a assinatura do Claude. Rode claude, use /login e entre com a conta do Claude."
+  },
+  "popup_tagline": {
+    "message": "Corrige o que você digita com o Claude Haiku."
+  },
+  "popup_enabled": {
+    "message": "Correção ligada"
+  },
+  "popup_site": {
+    "message": "Ligada em"
+  },
+  "popup_reload": {
+    "message": "Recarregue esta aba (F5) para a correção começar nela."
+  },
+  "popup_options": {
+    "message": "Configurações"
+  },
+  "options_title": {
+    "message": "Configurações do Proofreader"
+  },
+  "options_intro": {
+    "message": "O Proofreader pergunta ao Claude Haiku pela sua assinatura do Claude. Campos de senha, e-mail, número, telefone e cartão nunca são lidos."
+  },
+  "options_connection": {
+    "message": "Conexão"
+  },
+  "options_local": {
+    "message": "Neste computador"
+  },
+  "options_local_hint": {
+    "message": "O ajudante instalado aqui roda o Claude Code com o seu login."
+  },
+  "options_server": {
+    "message": "Servidor próprio"
+  },
+  "options_server_hint": {
+    "message": "Um servidor seu roda o Proofreader e o Claude Code para os seus aparelhos."
+  },
+  "options_checking_helper": {
+    "message": "Verificando o ajudante…"
+  },
+  "options_recheck": {
+    "message": "Verificar de novo"
+  },
+  "options_address": {
+    "message": "Endereço"
+  },
+  "options_key": {
+    "message": "Chave de acesso"
+  },
+  "options_save": {
+    "message": "Salvar"
+  },
+  "options_test": {
+    "message": "Testar conexão"
+  },
+  "options_sites": {
+    "message": "Sites desligados"
+  },
+  "options_no_sites": {
+    "message": "Nenhum. Use o botão da extensão para desligar a correção num site."
+  },
+  "options_turn_on": {
+    "message": "Ligar de novo"
+  },
+  "options_https": {
+    "message": "Use um endereço que comece com https://."
+  },
+  "options_permission": {
+    "message": "Sem a permissão para esse endereço a extensão não consegue falar com o servidor."
+  },
+  "options_saved": {
+    "message": "Salvo."
+  },
+  "options_testing": {
+    "message": "Testando…"
+  },
+  "options_test_ok": {
+    "message": "Conectado: o servidor corrigiu um texto de teste."
+  },
+  "options_test_text": {
+    "message": "Teste de conexão feito às $1."
+  },
+  "options_helper_ready": {
+    "message": "Pronto. Ajudante $1, Claude Code logado com a assinatura do Claude$2."
+  },
+  "options_helper_no_claude": {
+    "message": "Ajudante $1 instalado, mas o Claude Code não respondeu em $2. Rode o instalador de novo."
+  }
+}

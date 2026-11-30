@@ -1,8 +1,8 @@
+import { t } from "../shared/i18n";
 import type { Located } from "./paragraphs";
 import type { Box } from "./rects";
 import { overlayCss } from "./styles";
 
-const kindLabels: Record<Located["kind"], string> = { spelling: "Ortografia", grammar: "Gramática", punctuation: "Pontuação" };
 const gap = 6;
 
 export interface Mark {
@@ -119,7 +119,7 @@ export class Overlay {
     this.badge.hidden = false;
     this.badge.className = `badge ${state.kind}`;
     this.badge.textContent = state.kind === "count" ? String(state.count) : state.kind === "checking" ? "···" : "!";
-    this.badge.title = state.kind === "error" ? state.message : state.kind === "checking" ? "Corrigindo…" : "Ver todas as correções";
+    this.badge.title = state.kind === "error" ? state.message : state.kind === "checking" ? t("badge_checking") : t("badge_open_list");
     const height = 20;
     const width = this.badge.offsetWidth || 20;
     const top = field.bottom - field.top < 48 ? (field.top + field.bottom) / 2 - height / 2 : field.bottom - height - 4;
@@ -151,11 +151,11 @@ export class Overlay {
   }
 
   private describe(issue: Located): HTMLElement[] {
-    const kind = element("p", "kind", kindLabels[issue.kind]);
+    const kind = element("p", "kind", t(`kind_${issue.kind}`));
     const fix = element("div", "fix");
-    const apply = element("button", "apply", issue.suggestion === "" ? "Remover" : issue.suggestion);
+    const apply = element("button", "apply", issue.suggestion === "" ? t("action_remove") : issue.suggestion);
     apply.type = "button";
-    apply.title = "Aplicar a sugestão";
+    apply.title = t("action_apply_title");
     apply.addEventListener("click", () => {
       this.hideCard();
       this.actions.apply(issue);
@@ -164,7 +164,7 @@ export class Overlay {
     const nodes: HTMLElement[] = [kind, fix];
     if (issue.reason) nodes.push(element("p", "reason", issue.reason));
     const actions = element("div", "actions");
-    const ignore = element("button", "ignore", "Ignorar");
+    const ignore = element("button", "ignore", t("action_ignore"));
     ignore.type = "button";
     ignore.addEventListener("click", () => {
       this.hideCard();
@@ -210,7 +210,7 @@ export class Overlay {
     if (this.badgeState.kind === "error") {
       this.panel.replaceChildren(element("p", "message", this.badgeState.message));
     } else if (this.marks.length === 0) {
-      this.panel.replaceChildren(element("p", "message", "Corrigindo…"));
+      this.panel.replaceChildren(element("p", "message", t("badge_checking")));
     } else {
       for (const mark of this.marks) {
         const item = element("li", "");

@@ -1,3 +1,4 @@
+import { localizePage } from "../shared/i18n";
 import { connectionOf, describe, loadSettings, saveSettings } from "../shared/settings";
 import type { Status } from "../shared/types";
 
@@ -44,4 +45,5 @@ async function show(): Promise<void> {
   };
 }
 
+localizePage();
 void show();

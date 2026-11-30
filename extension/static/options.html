@@ -1,43 +1,43 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Proofreader: configurações</title>
+<title>Proofreader</title>
 <link rel="stylesheet" href="panel.css">
 <style>main { max-width: 560px; margin: 32px auto; padding: 0 20px; }</style>
 </head>
 <body>
 <main>
-<h1>Configurações do Proofreader</h1>
-<p class="muted">O Proofreader pergunta ao Claude Haiku pela sua assinatura do Claude. Campos de senha, e-mail, número, telefone e cartão nunca são lidos.</p>
+<h1 data-i18n="options_title"></h1>
+<p class="muted" data-i18n="options_intro"></p>
 
-<h2>Conexão</h2>
+<h2 data-i18n="options_connection"></h2>
 <div class="choices">
   <label class="choice"><input type="radio" name="connection" value="local" id="connection-local">
-    <span><strong>Neste computador</strong><br><span class="muted">O ajudante instalado aqui roda o Claude Code com o seu login.</span></span></label>
+    <span><strong data-i18n="options_local"></strong><br><span class="muted" data-i18n="options_local_hint"></span></span></label>
   <label class="choice"><input type="radio" name="connection" value="server" id="connection-server">
-    <span><strong>Servidor próprio</strong><br><span class="muted">Um servidor seu roda o Proofreader e o Claude Code para os seus aparelhos.</span></span></label>
+    <span><strong data-i18n="options_server"></strong><br><span class="muted" data-i18n="options_server_hint"></span></span></label>
 </div>
 
 <section id="local-panel">
-  <p class="status" id="helper-status">Verificando o ajudante…</p>
-  <div class="actions"><button type="button" id="recheck">Verificar de novo</button></div>
+  <p class="status" id="helper-status" data-i18n="options_checking_helper"></p>
+  <div class="actions"><button type="button" id="recheck" data-i18n="options_recheck"></button></div>
 </section>
 
 <section id="server-panel" hidden>
 <form id="server">
-  <label class="field"><span>Endereço</span><input type="url" id="server-url" placeholder="https://servidor:8443" required></label>
-  <label class="field"><span>Chave de acesso</span><input type="password" id="access-key" autocomplete="off" required></label>
+  <label class="field"><span data-i18n="options_address"></span><input type="url" id="server-url" placeholder="https://servidor:8443" required></label>
+  <label class="field"><span data-i18n="options_key"></span><input type="password" id="access-key" autocomplete="off" required></label>
   <div class="actions">
-    <button type="submit" class="primary">Salvar</button>
-    <button type="button" id="test">Testar conexão</button>
+    <button type="submit" class="primary" data-i18n="options_save"></button>
+    <button type="button" id="test" data-i18n="options_test"></button>
   </div>
   <p class="status" id="server-status"></p>
 </form>
 </section>
 
-<h2>Sites desligados</h2>
-<p class="muted" id="no-sites">Nenhum. Use o botão da extensão para desligar a correção num site.</p>
+<h2 data-i18n="options_sites"></h2>
+<p class="muted" id="no-sites" data-i18n="options_no_sites"></p>
 <ul class="sites" id="sites"></ul>
 </main>
 <script src="options.js"></script>
