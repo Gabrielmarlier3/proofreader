@@ -134,6 +134,9 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         }
     }
 
+    // Whether every sentence of the text worth checking is already known, so a failure of the server left nothing out.
+    fun known(text: String): Boolean = splitSentences(text).filter { worthChecking(it.text) }.all { shared.checks.has(it.text) }
+
     // A request whose window starts in the middle of a sentence: how much of it to skip and the issues of that piece, from the whole sentence.
     private fun leadingFragment(text: String): Pair<Int, List<Issue>> {
         val end = firstBreak.find(text) ?: return 0 to emptyList()

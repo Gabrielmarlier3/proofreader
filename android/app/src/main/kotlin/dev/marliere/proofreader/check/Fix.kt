@@ -18,11 +18,16 @@ fun around(text: String, start: Int, end: Int, words: Int = CONTEXT_WORDS): Arou
     )
 }
 
-// Applies issues to a text from its end to its start, so each one leaves the offsets of the next alone, and skips overlaps.
-fun applyIssues(text: String, issues: List<Issue>): String {
+// The issues in the order of the text, leaving out any that overlaps one before it.
+fun apart(issues: List<Issue>): List<Issue> {
     val kept = mutableListOf<Issue>()
     for (issue in issues.sortedBy { it.start }) if (kept.lastOrNull()?.let { issue.start < it.end } != true) kept += issue
-    return kept.asReversed().fold(text) { current, issue ->
+    return kept
+}
+
+// Applies issues to a text from its end to its start, so each one leaves the offsets of the next alone, and skips overlaps.
+fun applyIssues(text: String, issues: List<Issue>): String {
+    return apart(issues).asReversed().fold(text) { current, issue ->
         if (current.substring(issue.start, issue.end) != issue.original) current else current.substring(0, issue.start) + issue.suggestion + current.substring(issue.end)
     }
 }

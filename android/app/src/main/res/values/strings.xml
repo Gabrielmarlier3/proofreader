@@ -77,4 +77,25 @@
     <string name="background_on">Proofreader may run in the background, so it can check while you write in other apps.</string>
     <string name="background_off">Android may put Proofreader to sleep or keep it off the internet while you write in other apps, and then nothing gets underlined.</string>
     <string name="background_allow">Allow in the background</string>
+    <string name="bubble_service_description">Shows a bubble next to the field you are typing in, with how many errors Proofreader found. Tap it to go through them one by one or fix them all at once. It reads only the field you are typing in, never passwords, and keeps nothing.</string>
+    <string name="bubble_checking">Checking…</string>
+    <string name="bubble_failed">Checking failed. Tap to see why.</string>
+    <string name="walk_position">%1$s · %2$d of %3$d</string>
+    <string name="walk_apply">Apply</string>
+    <string name="walk_ignore">Ignore</string>
+    <string name="walk_fix_all">Fix all %d</string>
+    <string name="walk_previous">Previous error</string>
+    <string name="walk_next">Next error</string>
+    <string name="walk_refused">This field did not take the change. Use the underline or the text menu instead.</string>
+    <string name="bubble_title">Bubble</string>
+    <string name="bubble_on">The bubble is on: it shows next to the field you type in, with how many errors there are.</string>
+    <string name="bubble_off">The bubble is off. Turn Proofreader on in Accessibility, under Installed apps or Installed services.</string>
+    <string name="bubble_privacy">It reads only the field you are typing in, never passwords, and keeps nothing.</string>
+    <string name="bubble_restricted">If the switch is grayed out, open this app\'s info, tap ⋮ and Allow restricted settings, then try again.</string>
+    <string name="bubble_open">Open Accessibility</string>
+    <string name="settings_how_bubble">The bubble next to the field shows how many errors there are. Tap it to see them one at a time: Apply jumps to the next, and Fix all takes care of the rest.</string>
+    <plurals name="bubble_count">
+        <item quantity="one">%d error. Tap to fix it.</item>
+        <item quantity="other">%d errors. Tap to fix them.</item>
+    </plurals>
 </resources>

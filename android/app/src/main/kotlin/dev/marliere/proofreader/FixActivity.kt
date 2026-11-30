@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +45,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.marliere.proofreader.check.Around
 import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
@@ -208,13 +210,7 @@ class FixActivity : ComponentActivity() {
                     Text(stringResource(kindLabel(issue.kind)), color = palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = palette.muted)) { append(context.before) }
-                        withStyle(SpanStyle(color = palette.del, textDecoration = TextDecoration.LineThrough)) { append(issue.original) }
-                        append(" ")
-                        withStyle(SpanStyle(color = palette.ins, fontWeight = FontWeight.SemiBold)) { append(issue.suggestion.ifEmpty { stringResource(R.string.fix_remove) }) }
-                        withStyle(SpanStyle(color = palette.muted)) { append(context.after) }
-                    },
+                    fixPreview(palette, context, issue, stringResource(R.string.fix_remove)),
                     color = palette.text,
                     fontSize = 15.sp,
                     lineHeight = 21.sp,
@@ -247,6 +243,15 @@ class FixActivity : ComponentActivity() {
             }
         }
     }
+}
+
+// The words around an issue with the original struck through and the suggestion after it.
+fun fixPreview(palette: Palette, context: Around, issue: Issue, remove: String): AnnotatedString = buildAnnotatedString {
+    withStyle(SpanStyle(color = palette.muted)) { append(context.before) }
+    withStyle(SpanStyle(color = palette.del, textDecoration = TextDecoration.LineThrough)) { append(issue.original) }
+    append(" ")
+    withStyle(SpanStyle(color = palette.ins, fontWeight = FontWeight.SemiBold)) { append(issue.suggestion.ifEmpty { remove }) }
+    withStyle(SpanStyle(color = palette.muted)) { append(context.after) }
 }
 
 fun kindColor(palette: Palette, kind: Kind) = when (kind) {

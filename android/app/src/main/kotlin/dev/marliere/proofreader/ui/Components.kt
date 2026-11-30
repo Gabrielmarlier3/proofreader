@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-enum class Glyph { CHECK, CLOSE }
+enum class Glyph { CHECK, CLOSE, BACK, FORWARD }
 
 // The line icons of the design, drawn on a 24-unit grid like the extension's SVGs.
 @Composable
@@ -41,6 +41,8 @@ fun GlyphIcon(glyph: Glyph, color: Color, size: Dp = 18.dp, stroke: Float = 2.4f
         when (glyph) {
             Glyph.CHECK -> { line(5f, 12.5f, 9.5f, 17f); line(9.5f, 17f, 19f, 7.5f) }
             Glyph.CLOSE -> { line(6f, 6f, 18f, 18f); line(18f, 6f, 6f, 18f) }
+            Glyph.BACK -> { line(15f, 6f, 9f, 12f); line(9f, 12f, 15f, 18f) }
+            Glyph.FORWARD -> { line(9f, 6f, 15f, 12f); line(15f, 12f, 9f, 18f) }
         }
     }
 }

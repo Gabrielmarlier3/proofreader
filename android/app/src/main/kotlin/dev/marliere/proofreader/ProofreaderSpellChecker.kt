@@ -8,6 +8,7 @@ import android.view.textservice.TextInfo
 import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
+import dev.marliere.proofreader.check.apart
 
 private const val WAIT_FOR_SERVER = 10_000L
 
@@ -36,8 +37,7 @@ class ProofreaderSpellChecker : SpellCheckerService() {
     }
 
     private fun suggestionsOf(info: TextInfo, issues: List<Issue>): SentenceSuggestionsInfo {
-        val kept = mutableListOf<Issue>()
-        for (issue in issues.sortedBy { it.start }) if (kept.lastOrNull()?.let { issue.start < it.end } != true) kept += issue
+        val kept = apart(issues)
         val infos = kept.map { issue ->
             val words = if (issue.suggestion.isEmpty()) emptyArray() else arrayOf(issue.suggestion)
             SuggestionsInfo(attributesOf(issue), words, info.cookie, info.sequence)
