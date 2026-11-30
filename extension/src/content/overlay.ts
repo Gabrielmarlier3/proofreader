@@ -16,6 +16,7 @@ export class Overlay {
   private readonly host: HTMLElement;
   private readonly lines: HTMLElement;
   private readonly badge: HTMLButtonElement;
+  private readonly wave: HTMLElement;
   private readonly card: HTMLElement;
   private readonly list: List;
   private snapshot: Snapshot = empty;
@@ -30,6 +31,8 @@ export class Overlay {
     this.scratch = element("div", "scratch");
     this.lines = element("div", "lines");
     this.badge = button("badge");
+    this.wave = element("span", "wave");
+    this.wave.append(element("i"), element("i"), element("i"));
     this.card = element("div", "card");
     this.list = new List(actions, redraw);
     this.badge.hidden = this.card.hidden = true;
@@ -97,7 +100,8 @@ export class Overlay {
     }
     this.badge.hidden = false;
     this.badge.className = `badge ${state.kind}`;
-    this.badge.textContent = state.kind === "count" ? String(state.count) : state.kind === "checking" ? "···" : "!";
+    if (state.kind !== "checking") this.badge.textContent = state.kind === "count" ? String(state.count) : "!";
+    else if (this.badge.firstChild !== this.wave) this.badge.replaceChildren(this.wave);
     this.badge.title = state.kind === "error" ? state.message : state.kind === "checking" ? t("badge_checking") : t("badge_open_list");
     const height = 20;
     const width = this.badge.offsetWidth || 20;

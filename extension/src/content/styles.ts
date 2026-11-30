@@ -37,6 +37,12 @@ svg { flex: none; }
   font: 600 11px/20px var(--font); text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 .badge.checking { background: #8b8d98; }
+.wave { display: inline-flex; align-items: center; gap: 2px; height: 20px; vertical-align: top; }
+.wave i { width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: wave 0.9s ease-in-out infinite; }
+.wave i:nth-child(2) { animation-delay: 0.15s; }
+.wave i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wave { 0%, 50%, 100% { transform: translateY(0); } 25% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .wave i { animation: none; } }
 .badge.error { background: #60646c; }
 .card, .panel {
   position: fixed; pointer-events: auto; box-sizing: border-box; background: var(--surface); color: var(--text);
