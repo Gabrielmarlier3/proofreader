@@ -76,11 +76,17 @@ private sealed interface Result {
 // The app's own screen: the server to check through, and whether Android uses Proofreader as its spell checker.
 class SettingsActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
+    private var health by mutableStateOf(HealthState(null, null, null, null))
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        lifecycle.addObserver(LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) active = isActive() })
+        lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                active = isActive()
+                health = Health(this).state()
+            }
+        })
         setContent { ProofreaderTheme { SettingsScreen() } }
     }
 
@@ -113,6 +119,7 @@ class SettingsActivity : ComponentActivity() {
             Header(palette)
             ServerCard(palette)
             CheckerCard(palette)
+            HealthCard(palette)
             HowCard(palette)
         }
     }
@@ -232,6 +239,30 @@ class SettingsActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(palette.kbd).padding(10.dp),
                     )
                 }
+            }
+        }
+    }
+
+    private fun ago(at: Long): String =
+        android.text.format.DateUtils.getRelativeTimeSpanString(at, System.currentTimeMillis(), android.text.format.DateUtils.MINUTE_IN_MILLIS).toString()
+
+    @Composable
+    private fun HealthCard(palette: Palette) {
+        val state = health
+        Panel(palette, stringResource(R.string.health_title)) {
+            val asked = state.askedAt
+            if (asked == null) Line(palette, good = false, stringResource(R.string.health_never_asked))
+            else Line(palette, good = true, stringResource(R.string.health_asked, ago(asked)))
+            val answeredAt = state.answeredAt
+            when {
+                answeredAt == null -> Line(palette, good = false, stringResource(R.string.health_never_answered))
+                state.answer == "ok" -> Line(palette, good = true, stringResource(R.string.health_answered_ok, ago(answeredAt)))
+                else -> Line(palette, good = false, stringResource(R.string.health_answered_failed, ago(answeredAt), errorText(this@SettingsActivity, state.answer.orEmpty())))
+            }
+            when (state.vpn) {
+                true -> Line(palette, good = true, stringResource(R.string.health_vpn_on))
+                false -> Line(palette, good = false, stringResource(R.string.health_vpn_off))
+                null -> {}
             }
         }
     }

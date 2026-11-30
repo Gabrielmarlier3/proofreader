@@ -62,4 +62,12 @@
     <string name="settings_how_underline">Os erros ficam sublinhados enquanto você escreve, nos apps que usam o corretor do sistema, como o Chrome e a maioria dos campos de texto. Toque no sublinhado para trocar. Uma frase é sublinhada quando você começa a próxima.</string>
     <string name="settings_how_menu">Para corrigir um trecho inteiro de uma vez, selecione o texto e escolha Proofreader no menu de texto.</string>
     <string name="settings_about">Proofreader %1$s, licença MIT. Projeto independente, sem ligação com a Anthropic.</string>
+    <string name="health_title">Funcionamento</string>
+    <string name="health_never_asked">O Android ainda não pediu nenhuma correção ao Proofreader. Abra um app, como o Chrome, e escreva algo.</string>
+    <string name="health_asked">O Android pediu uma correção %1$s.</string>
+    <string name="health_never_answered">O servidor ainda não respondeu a nenhuma correção do corretor.</string>
+    <string name="health_answered_ok">A última correção deu certo, %1$s.</string>
+    <string name="health_answered_failed">A última correção falhou, %1$s: %2$s</string>
+    <string name="health_vpn_on">A VPN estava ligada nessa correção.</string>
+    <string name="health_vpn_off">A VPN estava desligada nessa correção.</string>
 </resources>

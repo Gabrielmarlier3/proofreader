@@ -26,6 +26,7 @@ class ProofreaderSpellChecker : SpellCheckerService() {
             SuggestionsInfo(SuggestionsInfo.RESULT_ATTR_IN_THE_DICTIONARY, emptyArray(), textInfo.cookie, textInfo.sequence)
 
         override fun onGetSentenceSuggestionsMultiple(textInfos: Array<TextInfo>, suggestionsLimit: Int): Array<SentenceSuggestionsInfo> {
+            Health(this@ProofreaderSpellChecker).asked()
             val ready = Setup(this@ProofreaderSpellChecker).ready
             return Array(textInfos.size) { i ->
                 val info = textInfos[i]

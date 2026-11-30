@@ -2,6 +2,7 @@ package dev.marliere.proofreader
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.NetworkInfo
 import dev.marliere.proofreader.check.CheckClient
 import dev.marliere.proofreader.check.CheckResult
@@ -37,9 +38,15 @@ object Proofreader {
     private fun fetch(context: Context, sentences: List<String>): CheckResult {
         val setup = Setup(context)
         if (!setup.ready) return CheckResult.Failed("not_configured")
-        val result = CheckClient(setup.serverUrl, setup.accessKey).check(sentences, reasonLocale())
-        if (result is CheckResult.Failed && (result.error == "offline" || result.error == "dns") && blocked(context)) return CheckResult.Failed("blocked")
+        val checked = CheckClient(setup.serverUrl, setup.accessKey).check(sentences, reasonLocale())
+        val result = if (checked is CheckResult.Failed && (checked.error == "offline" || checked.error == "dns") && blocked(context)) CheckResult.Failed("blocked") else checked
+        Health(context).answered(if (result is CheckResult.Failed) result.error else "ok", vpnOn(context))
         return result
+    }
+
+    private fun vpnOn(context: Context): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return connectivity.getNetworkCapabilities(connectivity.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }
 
     // Says whether Android is keeping this app off the network, as it may do to apps in the background or under Data Saver.
