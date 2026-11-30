@@ -45,11 +45,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.marliere.proofreader.R
 import dev.marliere.proofreader.check.Issue
+import dev.marliere.proofreader.check.Progress
 import dev.marliere.proofreader.check.around
 import dev.marliere.proofreader.errorText
 import dev.marliere.proofreader.fixPreview
@@ -72,7 +74,7 @@ private const val WAVE_STEP_MS = 150
 sealed interface Badge {
     data object Hidden : Badge
     data object Checking : Badge
-    data class Count(val count: Int) : Badge
+    data class Count(val count: Int, val pending: Boolean = false) : Badge
     data class Failed(val error: String, val resetsAt: String?) : Badge
     data object Unconfigured : Badge
 }
@@ -97,6 +99,7 @@ class BubbleModel {
     var index by mutableIntStateOf(0)
     var refused by mutableStateOf(false)
     var maxHeight by mutableIntStateOf(0)
+    var progress by mutableStateOf<Progress?>(null)
 }
 
 // The pill next to the field: the number of errors, dots while checking, or an exclamation mark when it cannot check.
@@ -130,16 +133,24 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
                 .padding(horizontal = 7.dp),
             contentAlignment = Alignment.Center,
         ) {
-            if (badge == Badge.Checking) Wave() else Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            when {
+                badge == Badge.Checking -> Wave()
+                badge is Badge.Count && badge.pending -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.width(4.dp))
+                    Wave(dot = 3.dp, gap = 2.dp)
+                }
+                else -> Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
 
 // Three dots that rise one after the other, while the server has not answered yet.
 @Composable
-private fun Wave() {
+private fun Wave(dot: Dp = 4.dp, gap: Dp = 3.dp) {
     val wave = rememberInfiniteTransition(label = "wave")
-    Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
         repeat(3) { i ->
             val lift by wave.animateFloat(
                 initialValue = 0f,
@@ -158,7 +169,7 @@ private fun Wave() {
             Box(
                 Modifier
                     .offset { IntOffset(0, lift.dp.roundToPx()) }
-                    .size(4.dp)
+                    .size(dot)
                     .clip(RoundedCornerShape(50))
                     .background(Color.White),
             )
@@ -221,6 +232,9 @@ private fun Walk(palette: Palette, model: BubbleModel, issue: Issue, actions: Bu
     )
     if (issue.reason.isNotBlank()) {
         Text(issue.reason, color = palette.muted, fontSize = 13.sp, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+    model.progress?.takeIf { !it.complete && it.waiting }?.let { progress ->
+        Text(pluralStringResource(R.plurals.walk_checking_rest, progress.total, progress.done, progress.total), color = palette.muted, fontSize = 12.sp)
     }
     if (model.refused) Text(stringResource(R.string.walk_refused), color = palette.warn, fontSize = 13.sp, lineHeight = 18.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

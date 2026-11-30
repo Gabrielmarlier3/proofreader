@@ -1,6 +1,7 @@
 package dev.marliere.proofreader.check
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -11,7 +12,7 @@ import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
 
-private const val SENTENCES_PER_REQUEST = 8
+private const val SENTENCES_PER_REQUEST = 2
 private val ending = Regex("[.!?…]+[\"'”’)\\]»]*$")
 private val firstBreak = Regex("[.!?…]+[\"'”’)\\]»]*\\s+")
 private const val CHARS_PER_REQUEST = 1500
@@ -23,13 +24,14 @@ private const val DERIVED_ISSUES = 6
 class Shared(
     private val fetch: (List<String>) -> CheckResult,
     val checks: Checks = Checks(),
-    private val workers: ExecutorService = Executors.newFixedThreadPool(2),
+    private val workers: ExecutorService = Executors.newFixedThreadPool(3),
     val timer: ScheduledExecutorService = Executors.newSingleThreadScheduledExecutor(),
     private val retryAfter: Long = 30_000,
     private val retryNetworkAfter: Long = 5_000,
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     private val inflight = ConcurrentHashMap<String, Future<*>>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
     @Volatile
     private var pausedUntil = 0L
@@ -37,6 +39,15 @@ class Shared(
     @Volatile
     var lastFailure: CheckResult.Failed? = null
         private set
+
+    // Calls back on a worker thread after every answer or failure of the server, for views that show results as they arrive.
+    fun onChecked(listener: () -> Unit) {
+        listeners += listener
+    }
+
+    fun offChecked(listener: () -> Unit) {
+        listeners -= listener
+    }
 
     // What is on its way for a sentence, to wait on it instead of asking again.
     fun pending(sentence: String): Future<*>? = inflight[sentence]
@@ -83,6 +94,7 @@ class Shared(
             }
         } finally {
             batch.forEach { inflight.remove(it) }
+            listeners.forEach { it() }
         }
     }
 
@@ -114,16 +126,20 @@ class Shared(
     }
 }
 
+data class Progress(val done: Int, val total: Int, val waiting: Boolean) {
+    val complete: Boolean get() = done >= total
+}
+
 // Finds the issues of the text of one field, waiting only on finished sentences and checking the one being typed after a pause.
 class Checker(private val shared: Shared, private val pause: Long = 1_000) {
     private var later: ScheduledFuture<*>? = null
 
-    fun issues(text: String, wait: Long, everything: Boolean = false): List<Issue> {
+    fun issues(text: String, wait: Long, everything: Boolean = false, caret: Int? = null): List<Issue> {
         schedule(null)
         val (skip, head) = if (everything) 0 to emptyList() else leadingFragment(text)
         val sentences = splitSentences(text.substring(skip)).map { it.copy(start = it.start + skip) }.filter { worthChecking(it.text) }
         val open = if (everything) null else sentences.lastOrNull()?.takeIf { !it.closed }
-        val finished = sentences.filter { it != open }.map { it.text }
+        val finished = sentences.filter { it != open }.sortedBy { distance(it, caret) }.map { it.text }
         await(finished.mapNotNull { withoutEnding(it)?.let(shared::pending) }, wait)
         finished.forEach(::reuseWithoutEnding)
         await(shared.request(finished), wait)
@@ -134,8 +150,40 @@ class Checker(private val shared: Shared, private val pause: Long = 1_000) {
         }
     }
 
-    // Whether every sentence of the text worth checking is already known, so a failure of the server left nothing out.
-    fun known(text: String): Boolean = splitSentences(text).filter { worthChecking(it.text) }.all { shared.checks.has(it.text) }
+    // The issues of the whole text already known, asking the server nothing, and how far the check of the text has come.
+    fun cached(text: String): Pair<List<Issue>, Progress> {
+        val sentences = splitSentences(text).filter { worthChecking(it.text) }
+        sentences.forEach { reuseWithoutEnding(it.text) }
+        val found = sentences.flatMap { sentence ->
+            shared.checks.get(sentence.text).orEmpty().map { it.copy(start = it.start + sentence.start, end = it.end + sentence.start) }
+        }
+        val done = sentences.count { shared.checks.has(it.text) }
+        return found to Progress(done, sentences.size, sentences.any { shared.pending(it.text) != null })
+    }
+
+    // Keeps what applying issues to a text leaves in each of its sentences, so the fixed text is known without asking the server.
+    fun learn(text: String, applied: List<Issue>) {
+        for (sentence in splitSentences(text)) {
+            val known = shared.checks.get(sentence.text) ?: continue
+            val end = sentence.start + sentence.text.length
+            val local = applied.filter { it.start >= sentence.start && it.end <= end }.map { it.copy(start = it.start - sentence.start, end = it.end - sentence.start) }
+            if (local.isEmpty()) continue
+            var current = sentence.text
+            var rest = known
+            for (issue in local.sortedByDescending { it.start }) {
+                val step = applyOne(current, issue, rest) ?: break
+                current = step.text
+                rest = step.rest
+            }
+            if (current != sentence.text) shared.checks.set(current, rest)
+        }
+    }
+
+    private fun distance(sentence: Sentence, caret: Int?): Int {
+        if (caret == null) return 0
+        val end = sentence.start + sentence.text.length
+        return if (caret < sentence.start) sentence.start - caret else maxOf(0, caret - end)
+    }
 
     // A request whose window starts in the middle of a sentence: how much of it to skip and the issues of that piece, from the whole sentence.
     private fun leadingFragment(text: String): Pair<Int, List<Issue>> {

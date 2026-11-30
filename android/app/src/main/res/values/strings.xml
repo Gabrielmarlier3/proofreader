@@ -98,4 +98,8 @@
         <item quantity="one">%d error. Tap to fix it.</item>
         <item quantity="other">%d errors. Tap to fix them.</item>
     </plurals>
+    <plurals name="walk_checking_rest">
+        <item quantity="one">Checking the rest (%1$d of %2$d sentence)…</item>
+        <item quantity="other">Checking the rest (%1$d of %2$d sentences)…</item>
+    </plurals>
 </resources>

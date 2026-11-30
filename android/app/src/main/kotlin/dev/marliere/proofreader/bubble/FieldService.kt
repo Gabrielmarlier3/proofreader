@@ -15,32 +15,32 @@ import android.view.accessibility.AccessibilityWindowInfo
 import dev.marliere.proofreader.Proofreader
 import dev.marliere.proofreader.SettingsActivity
 import dev.marliere.proofreader.Setup
-import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
+import dev.marliere.proofreader.check.Shared
 import dev.marliere.proofreader.check.apart
 import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.applyOne
-import dev.marliere.proofreader.check.around
+import dev.marliere.proofreader.check.keepOpen
 import java.util.concurrent.Executors
 
 private const val SETTLE = 120L
+private const val SENTENCE_PAUSE = 250L
 private const val TYPING_PAUSE = 1_200L
-private const val SHOW_CHECKING_AFTER = 600L
-private const val WAIT_FOR_SERVER = 15_000L
 private const val ECHO = 1_000L
+private val sentenceEnd = Regex("[.!?…][\"'”’)\\]»]*\\s*$")
 
-// The bubble: watches the field being typed in, in any app, and walks through the errors the server finds in it.
+// The bubble: watches the field being typed in, in any app, and walks through the errors the server finds in it as they arrive.
 class FieldService : AccessibilityService(), BubbleActions {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val model = BubbleModel()
+    private lateinit var shared: Shared
     private lateinit var checker: Checker
     private var overlay: Overlay? = null
     private var field: AccessibilityNodeInfo? = null
     private var text = ""
-    private var checked: String? = null
-    private var generation = 0
+    private var asked: String? = null
     private var panelOpen = false
     private var replaced: String? = null
     private var writtenAt = 0L
@@ -48,16 +48,20 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     private val refresh = Runnable { refresh() }
     private val check = Runnable { check() }
-    private val showChecking = Runnable {
-        if (checked != text) {
-            model.badge = Badge.Checking
-            place()
-        }
+    private val landed = Runnable {
+        show()
+        place()
+    }
+    private val arrived: () -> Unit = {
+        main.removeCallbacks(landed)
+        main.post(landed)
     }
 
     override fun onServiceConnected() {
-        checker = Checker(Proofreader.shared(this))
+        shared = Proofreader.shared(this)
+        checker = Checker(shared)
         overlay = Overlay(this, model, this)
+        shared.onChecked(arrived)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -68,6 +72,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        if (::shared.isInitialized) shared.offChecked(arrived)
         main.removeCallbacksAndMessages(null)
         overlay?.destroy()
         worker.shutdownNow()
@@ -89,14 +94,15 @@ class FieldService : AccessibilityService(), BubbleActions {
         place()
     }
 
+    // A change typed by the person: what is known shows at once, and the check goes after a sentence ends or the typing pauses.
     private fun changed() {
-        generation++
         main.removeCallbacks(check)
-        main.removeCallbacks(showChecking)
         closePanel(collapse = false)
-        main.postDelayed(check, TYPING_PAUSE)
+        show()
+        main.postDelayed(check, if (sentenceEnd.containsMatchIn(text)) SENTENCE_PAUSE else TYPING_PAUSE)
     }
 
+    // Asks the server for the sentences not known yet, nearest to the cursor first, without waiting for any answer.
     private fun check() {
         main.removeCallbacks(check)
         if (!Setup(this).ready) {
@@ -104,41 +110,48 @@ class FieldService : AccessibilityService(), BubbleActions {
             place()
             return
         }
-        val asked = text
-        val round = generation
-        main.postDelayed(showChecking, SHOW_CHECKING_AFTER)
+        asked = text
+        val now = text
+        val caret = field?.textSelectionEnd?.takeIf { it >= 0 }
         worker.execute {
-            val found = checker.issues(asked, WAIT_FOR_SERVER, everything = true)
-            val failure = Proofreader.shared(this).lastFailure.takeUnless { checker.known(asked) }
-            main.post { if (round == generation) settle(asked, found, failure) }
+            checker.issues(now, 0, everything = true, caret = caret)
+            main.post(landed)
         }
-    }
-
-    private fun settle(asked: String, found: List<Issue>, failure: CheckResult.Failed?) {
-        main.removeCallbacks(showChecking)
-        checked = asked
-        model.text = asked
-        model.issues = apart(found).filter { key(asked, it) !in ignored }
-        model.index = 0
-        model.badge = when {
-            model.issues.isNotEmpty() -> Badge.Count(model.issues.size)
-            failure != null -> Badge.Failed(failure.error, failure.resetsAt)
-            else -> Badge.Hidden
-        }
+        show()
         place()
     }
 
+    // Shows what is known of the field's text: the errors found so far, with a wave while the rest is on its way.
+    private fun show() {
+        if (field == null || !::checker.isInitialized) return
+        val (found, progress) = checker.cached(text)
+        val open = model.issues.getOrNull(model.index)
+        model.text = text
+        model.issues = apart(found).filter { key(it) !in ignored }
+        model.index = keepOpen(model.issues, open)
+        model.progress = progress
+        if (model.badge == Badge.Unconfigured && !Setup(this).ready) return
+        val failure = shared.lastFailure
+        val checking = asked == text && progress.waiting
+        model.badge = when {
+            model.issues.isNotEmpty() -> Badge.Count(model.issues.size, pending = checking)
+            checking -> Badge.Checking
+            asked == text && !progress.complete && failure != null -> Badge.Failed(failure.error, failure.resetsAt)
+            else -> Badge.Hidden
+        }
+        if (panelOpen && model.badge == Badge.Hidden) closePanel(collapse = false)
+    }
+
     private fun forget() {
-        generation++
         main.removeCallbacks(check)
-        main.removeCallbacks(showChecking)
         field = null
         text = ""
-        checked = null
+        asked = null
         panelOpen = false
         ignored.clear()
         model.badge = Badge.Hidden
         model.issues = emptyList()
+        model.progress = null
         overlay?.hidePanel()
         overlay?.hideBubble()
     }
@@ -169,9 +182,9 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
-    private fun key(text: String, issue: Issue): String = "${issue.original}\u0000${issue.suggestion}\u0000${around(text, issue.start, issue.end)}"
+    private fun key(issue: Issue): String = "${issue.original}\u0000${issue.suggestion}"
 
-    // Reads the field again and says whether it still holds the text that was checked, checking anew when it does not.
+    // Reads the field again and says whether it still holds the text the errors were found in, checking anew when it does not.
     private fun unchanged(): Boolean {
         val node = field ?: return false
         if (!node.refresh()) {
@@ -179,7 +192,7 @@ class FieldService : AccessibilityService(), BubbleActions {
             return false
         }
         val now = node.text?.toString().orEmpty()
-        if (now == text && checked == text) return true
+        if (now == text && model.text == text) return true
         text = now
         changed()
         place()
@@ -193,8 +206,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         if (!node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)) return false
         writtenAt = SystemClock.uptimeMillis()
         text = value
-        checked = value
-        model.text = value
+        asked = value
         model.refused = false
         return true
     }
@@ -213,8 +225,7 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     // After an error is fixed or ignored: the next one is selected, or the panel closes with the cursor after the last change.
     private fun moveOn(cursor: Int) {
-        model.index = model.index.coerceAtMost(model.issues.lastIndex).coerceAtLeast(0)
-        model.badge = if (model.issues.isEmpty()) Badge.Hidden else Badge.Count(model.issues.size)
+        show()
         if (model.issues.isEmpty()) {
             select(cursor, cursor)
             closePanel(collapse = false)
@@ -229,13 +240,14 @@ class FieldService : AccessibilityService(), BubbleActions {
         panelOpen = false
         model.refused = false
         overlay?.hidePanel()
-        if (collapse && checked == text) model.issues.getOrNull(model.index)?.let { select(it.end, it.end) }
+        if (collapse && model.text == text) model.issues.getOrNull(model.index)?.let { select(it.end, it.end) }
     }
 
     override fun open() {
         when (model.badge) {
             is Badge.Count -> {
-                if (checked != text || model.issues.isEmpty()) return check()
+                show()
+                if (model.issues.isEmpty()) return place()
                 model.index = 0
                 model.refused = false
                 panelOpen = true
@@ -253,19 +265,19 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun apply() {
         val issue = model.issues.getOrNull(model.index) ?: return
         if (!unchanged()) return
-        val applied = applyOne(text, issue, model.issues) ?: return changed()
+        val before = text
+        val applied = applyOne(before, issue, model.issues) ?: return changed()
         if (!write(applied.text)) {
             model.refused = true
             return
         }
-        model.issues = applied.rest
+        checker.learn(before, listOf(issue))
         moveOn(issue.start + issue.suggestion.length)
     }
 
     override fun ignore() {
         val issue = model.issues.getOrNull(model.index) ?: return
-        ignored += key(text, issue)
-        model.issues = model.issues - issue
+        ignored += key(issue)
         moveOn(issue.end)
     }
 
@@ -283,12 +295,14 @@ class FieldService : AccessibilityService(), BubbleActions {
 
     override fun fixAll() {
         if (!unchanged()) return
-        val fixed = applyIssues(text, model.issues)
+        val before = text
+        val all = apart(model.issues)
+        val fixed = applyIssues(before, all)
         if (!write(fixed)) {
             model.refused = true
             return
         }
-        model.issues = emptyList()
+        checker.learn(before, all)
         moveOn(fixed.length)
     }
 
@@ -298,7 +312,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     }
 
     override fun retry() {
-        Proofreader.shared(this).retryNow()
+        shared.retryNow()
         closePanel(collapse = false)
         check()
     }

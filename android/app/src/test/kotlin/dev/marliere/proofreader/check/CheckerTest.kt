@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class CheckerTest {
@@ -165,5 +166,50 @@ class CheckerTest {
         val found = checker.issues("Tudo certo. Volto amanha cedo", wait = 2_000, everything = true)
         assertEquals(listOf("Tudo certo. Volto amanha cedo"), asked.single())
         assertEquals(listOf(18), found.map { it.start })
+    }
+
+    @Test
+    fun asksTwoSentencesAtATimeNearestTheCursorFirst() {
+        val checker = Checker(Shared({ answer(it) }, workers = Executors.newSingleThreadExecutor()))
+        val text = "Primeira frase aqui. Segunda frase aqui. Terceira frase aqui. Quarta frase aqui."
+        checker.issues(text, wait = 2_000, everything = true, caret = text.length)
+        assertEquals(listOf(listOf("Quarta frase aqui.", "Terceira frase aqui."), listOf("Segunda frase aqui.", "Primeira frase aqui.")), asked)
+    }
+
+    @Test
+    fun showsWhatArrivedWhileTheRestIsStillOnItsWay() {
+        val gate = CountDownLatch(1)
+        val first = CountDownLatch(1)
+        val all = CountDownLatch(2)
+        val shared = Shared({ s -> if (s.any { it.startsWith("Depois") }) gate.await(5, TimeUnit.SECONDS); answer(s) })
+        shared.onChecked { first.countDown(); all.countDown() }
+        val checker = Checker(shared)
+        val text = "Eu vou na praia amanha. Volto cedo para casa. Depois janto amanha. E durmo cedo hoje."
+        checker.issues(text, wait = 0, everything = true, caret = 0)
+        assertTrue(first.await(2, TimeUnit.SECONDS))
+        val (early, partway) = checker.cached(text)
+        assertEquals(listOf(16), early.map { it.start })
+        assertEquals(Progress(done = 2, total = 4, waiting = true), partway)
+        gate.countDown()
+        assertTrue(all.await(2, TimeUnit.SECONDS))
+        val (late, done) = checker.cached(text)
+        assertEquals(listOf(16, text.lastIndexOf("amanha")), late.map { it.start })
+        assertEquals(Progress(done = 4, total = 4, waiting = false), done)
+    }
+
+    @Test
+    fun learnsWhatAFixLeavesEvenWhereTooManyIssuesToPrecompute() {
+        val words = listOf("aa", "bb", "cc", "dd", "ee", "ff", "gg")
+        val sentence = words.joinToString(" ") + "."
+        val shared = Shared({ s -> CheckResult.Ok(s.map { words.map { w -> val at = it.indexOf(w); Issue(at, at + 2, w, w.uppercase(), Kind.SPELLING, "r") } }) })
+        val checker = Checker(shared)
+        val found = checker.issues(sentence, wait = 2_000, everything = true)
+        assertEquals(7, found.size)
+        val fixed = applyOne(sentence, found[0], found)!!.text
+        assertTrue(checker.cached(fixed).first.isEmpty())
+        checker.learn(sentence, listOf(found[0]))
+        val (left, progress) = checker.cached(fixed)
+        assertEquals(words.drop(1), left.map { it.original })
+        assertTrue(progress.complete)
     }
 }

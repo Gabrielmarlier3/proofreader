@@ -67,4 +67,23 @@ class FixTest {
         assertEquals(null, applyOne(text.replace("ninguem", "alguém"), ninguem, listOf(ninguem)))
         assertEquals(null, applyOne("curto", ninguem, listOf(ninguem)))
     }
+
+    @Test
+    fun keepsTheOpenIssueWhenNewOnesArrive() {
+        val ja = issue("ja", "já", 3)
+        val ninguem = issue("ninguem", "ninguém")
+        val oque = issue("oque", "o que")
+        assertEquals(1, keepOpen(listOf(issue("Ja", "Já"), ninguem, oque), ninguem))
+        assertEquals(2, keepOpen(listOf(issue("Ja", "Já"), ja, ninguem, oque), ninguem))
+    }
+
+    @Test
+    fun movesToTheNextIssueWhenTheOpenOneIsGone() {
+        val ninguem = issue("ninguem", "ninguém")
+        val oque = issue("oque", "o que")
+        assertEquals(1, keepOpen(listOf(issue("Ja", "Já"), oque), ninguem))
+        assertEquals(0, keepOpen(listOf(issue("Ja", "Já")), ninguem))
+        assertEquals(0, keepOpen(emptyList(), ninguem))
+        assertEquals(0, keepOpen(listOf(oque), null))
+    }
 }

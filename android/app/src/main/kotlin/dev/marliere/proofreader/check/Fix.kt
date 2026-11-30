@@ -41,3 +41,12 @@ fun applyOne(text: String, issue: Issue, others: List<Issue>): Applied? {
         .map { if (it.start >= issue.end) it.copy(start = it.start + shift, end = it.end + shift) else it }
     return Applied(text.substring(0, issue.start) + issue.suggestion + text.substring(issue.end), rest)
 }
+
+// Which issue to show after the list changes: the same one if it is still there, or else the first one after where it was.
+fun keepOpen(issues: List<Issue>, open: Issue?): Int {
+    if (open == null || issues.isEmpty()) return 0
+    val same = issues.indexOfFirst { it.start == open.start && it.end == open.end && it.original == open.original }
+    if (same >= 0) return same
+    val after = issues.indexOfFirst { it.start >= open.start }
+    return if (after >= 0) after else issues.lastIndex
+}

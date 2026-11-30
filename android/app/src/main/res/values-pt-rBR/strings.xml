@@ -96,4 +96,8 @@
         <item quantity="one">%d erro. Toque para corrigir.</item>
         <item quantity="other">%d erros. Toque para corrigir.</item>
     </plurals>
+    <plurals name="walk_checking_rest">
+        <item quantity="one">Conferindo o resto (%1$d de %2$d frase)…</item>
+        <item quantity="other">Conferindo o resto (%1$d de %2$d frases)…</item>
+    </plurals>
 </resources>
