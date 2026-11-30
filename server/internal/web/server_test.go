@@ -79,7 +79,7 @@ func TestCheckRefusesAMissingOrWrongKey(t *testing.T) {
 }
 
 func TestCheckRefusesRequestsOutsideTheLimits(t *testing.T) {
-	many := `"x"` + strings.Repeat(`,"x"`, maxParagraphs)
+	many := `"x"` + strings.Repeat(`,"x"`, check.MaxParagraphs)
 	cases := map[string]struct {
 		body   string
 		status int
@@ -89,10 +89,10 @@ func TestCheckRefusesRequestsOutsideTheLimits(t *testing.T) {
 		"no paragraph":         {`{"paragraphs":[]}`, http.StatusBadRequest},
 		"too many paragraphs":  {`{"paragraphs":[` + many + `]}`, http.StatusBadRequest},
 		"blank paragraph":      {`{"paragraphs":["  "]}`, http.StatusBadRequest},
-		"paragraph too long":   {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars+1) + `"]}`, http.StatusBadRequest},
+		"paragraph too long":   {`{"paragraphs":["` + strings.Repeat("é", check.MaxParagraphChars+1) + `"]}`, http.StatusBadRequest},
 		"body over the limit":  {`{"paragraphs":["` + strings.Repeat("a", maxBody) + `"]}`, http.StatusRequestEntityTooLarge},
 		"unknown locale":       {`{"paragraphs":["x"],"locale":"fr"}`, http.StatusBadRequest},
-		"longest paragraph ok": {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars) + `"]}`, http.StatusOK},
+		"longest paragraph ok": {`{"paragraphs":["` + strings.Repeat("é", check.MaxParagraphChars) + `"]}`, http.StatusOK},
 	}
 	for name, c := range cases {
 		f := &fake{result: []check.Paragraph{{Issues: []check.Issue{}}}}

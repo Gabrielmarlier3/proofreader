@@ -7,22 +7,14 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"net/http"
 	"strings"
 	"time"
-	"unicode/utf8"
 
-	"proofreader/internal/agent"
 	"proofreader/internal/check"
 )
 
-const (
-	maxBody           = 64 << 10
-	maxParagraphs     = 20
-	maxParagraphChars = 2000
-	defaultLocale     = "pt-BR"
-)
+const maxBody = 64 << 10
 
 type Checker interface {
 	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
@@ -69,40 +61,33 @@ func (s *Server) check(w http.ResponseWriter, r *http.Request) {
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
 		return
 	}
-	if request.Locale == "" {
-		request.Locale = defaultLocale
-	}
-	if _, known := check.Languages[request.Locale]; !known || len(request.Paragraphs) == 0 || len(request.Paragraphs) > maxParagraphs {
+	locale, err := check.Validate(request.Paragraphs, request.Locale)
+	if err != nil {
 		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
 		return
-	}
-	for _, paragraph := range request.Paragraphs {
-		if strings.TrimSpace(paragraph) == "" || utf8.RuneCountInString(paragraph) > maxParagraphChars {
-			reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
-			return
-		}
 	}
 
 	ctx, cancel := context.WithTimeout(r.Context(), s.CheckTimeout)
 	defer cancel()
-	result, err := s.Service.Check(ctx, request.Paragraphs, request.Locale)
-	var limit *agent.LimitError
-	switch {
-	case err == nil:
+	result, err := s.Service.Check(ctx, request.Paragraphs, locale)
+	if err == nil {
 		reply(w, http.StatusOK, map[string][]check.Paragraph{"paragraphs": result})
-	case r.Context().Err() != nil:
-	case errors.Is(err, check.ErrRateLimited):
-		reply(w, http.StatusTooManyRequests, failure{Error: "rate_limited"})
-	case errors.As(err, &limit):
-		slog.Error("the subscription refused a check", "error", err)
-		reply(w, http.StatusTooManyRequests, failure{Error: "subscription_limit", ResetsAt: limit.ResetsAt})
-	case errors.Is(err, check.ErrBlocked):
-		slog.Error("check refused by the billing guard", "error", err)
-		reply(w, http.StatusServiceUnavailable, failure{Error: "billing_guard"})
-	default:
-		slog.Error("check failed", "error", err)
-		reply(w, http.StatusBadGateway, failure{Error: "check_failed"})
+		return
 	}
+	if r.Context().Err() != nil {
+		return
+	}
+	described := check.Describe(err)
+	reply(w, statuses[described.Code], failure{Error: described.Code, ResetsAt: described.ResetsAt})
+}
+
+var statuses = map[string]int{
+	"rate_limited":       http.StatusTooManyRequests,
+	"subscription_limit": http.StatusTooManyRequests,
+	"billing_guard":      http.StatusServiceUnavailable,
+	"check_failed":       http.StatusBadGateway,
+	"aborted":            http.StatusGatewayTimeout,
+	"invalid_request":    http.StatusBadRequest,
 }
 
 func (s *Server) authorized(header string) bool {
