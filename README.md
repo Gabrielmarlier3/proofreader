@@ -128,6 +128,17 @@ npm run build               dist/, loaded unpacked
 
 `server/docs/cli-contract.md` records the `claude -p` behavior the helper depends on and how each point was checked.
 
+## Next
+
+- Signing the Windows binary, through the free open source program of SignPath Foundation.
+- The Chrome Web Store and winget.
+- A new list of corrections, with apply all, fixed actions, keyboard shortcuts and a personal dictionary, and setup from the extension button.
+- macOS.
+
+## Releases
+
+A tag `v<version>` matching `VERSION` makes the release workflow run the tests, build the assets with `make dist` and publish them with the notes in `docs/releases/<version>.md`.
+
 ## License
 
 MIT. See `LICENSE`.
