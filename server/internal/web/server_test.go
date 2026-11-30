@@ -1,0 +1,122 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"proofreader/internal/agent"
+	"proofreader/internal/check"
+)
+
+const key = "0123456789abcdef0123456789abcdef"
+
+type fake struct {
+	got    []string
+	result []check.Paragraph
+	err    error
+}
+
+func (f *fake) Check(ctx context.Context, paragraphs []string) ([]check.Paragraph, error) {
+	f.got = paragraphs
+	return f.result, f.err
+}
+
+func post(t *testing.T, s *Server, auth, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(http.MethodPost, "/v1/check", strings.NewReader(body))
+	if auth != "" {
+		request.Header.Set("Authorization", auth)
+	}
+	response := httptest.NewRecorder()
+	s.Handler().ServeHTTP(response, request)
+	return response
+}
+
+func server(f *fake) *Server {
+	return &Server{AccessKey: key, Service: f, CheckTimeout: time.Second}
+}
+
+func TestCheckAnswersWithTheIssuesOfEachParagraph(t *testing.T) {
+	f := &fake{result: []check.Paragraph{{Issues: []check.Issue{{Start: 16, End: 22, Original: "amanha", Suggestion: "amanhã", Kind: "spelling", Reason: "Leva til."}}}}}
+	response := post(t, server(f), "Bearer "+key, `{"paragraphs":["Eu vou na praia amanha."]}`)
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200: %s", response.Code, response.Body)
+	}
+	want := `{"paragraphs":[{"issues":[{"start":16,"end":22,"original":"amanha","suggestion":"amanhã","kind":"spelling","reason":"Leva til."}]}]}`
+	if got := strings.TrimSpace(response.Body.String()); got != want {
+		t.Fatalf("body %s, want %s", got, want)
+	}
+	if len(f.got) != 1 || f.got[0] != "Eu vou na praia amanha." {
+		t.Fatalf("service received %q", f.got)
+	}
+}
+
+func TestCheckRefusesAMissingOrWrongKey(t *testing.T) {
+	for _, auth := range []string{"", key, "Bearer wrong", "Basic " + key} {
+		f := &fake{}
+		response := post(t, server(f), auth, `{"paragraphs":["x"]}`)
+		if response.Code != http.StatusUnauthorized {
+			t.Errorf("authorization %q: status %d, want 401", auth, response.Code)
+		}
+		if f.got != nil {
+			t.Errorf("authorization %q reached the service", auth)
+		}
+	}
+}
+
+func TestCheckRefusesRequestsOutsideTheLimits(t *testing.T) {
+	many := `"x"` + strings.Repeat(`,"x"`, maxParagraphs)
+	cases := map[string]struct {
+		body   string
+		status int
+	}{
+		"not JSON":             {`paragraphs`, http.StatusBadRequest},
+		"unknown field":        {`{"paragraphs":["x"],"extra":1}`, http.StatusBadRequest},
+		"no paragraph":         {`{"paragraphs":[]}`, http.StatusBadRequest},
+		"too many paragraphs":  {`{"paragraphs":[` + many + `]}`, http.StatusBadRequest},
+		"blank paragraph":      {`{"paragraphs":["  "]}`, http.StatusBadRequest},
+		"paragraph too long":   {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars+1) + `"]}`, http.StatusBadRequest},
+		"body over the limit":  {`{"paragraphs":["` + strings.Repeat("a", maxBody) + `"]}`, http.StatusRequestEntityTooLarge},
+		"longest paragraph ok": {`{"paragraphs":["` + strings.Repeat("é", maxParagraphChars) + `"]}`, http.StatusOK},
+	}
+	for name, c := range cases {
+		f := &fake{result: []check.Paragraph{{Issues: []check.Issue{}}}}
+		if response := post(t, server(f), "Bearer "+key, c.body); response.Code != c.status {
+			t.Errorf("%s: status %d, want %d: %s", name, response.Code, c.status, response.Body)
+		}
+	}
+}
+
+func TestCheckTellsTheExtensionWhyItFailed(t *testing.T) {
+	resets := time.Date(2026, 11, 30, 15, 0, 0, 0, time.UTC)
+	cases := []struct {
+		err    error
+		status int
+		body   string
+	}{
+		{check.ErrRateLimited, http.StatusTooManyRequests, `{"error":"rate_limited"}`},
+		{&agent.LimitError{ResetsAt: &resets}, http.StatusTooManyRequests, `{"error":"subscription_limit","resets_at":"2026-11-30T15:00:00Z"}`},
+		{&agent.LimitError{}, http.StatusTooManyRequests, `{"error":"subscription_limit"}`},
+		{check.ErrBlocked, http.StatusServiceUnavailable, `{"error":"billing_guard"}`},
+		{errors.New("claude died"), http.StatusBadGateway, `{"error":"check_failed"}`},
+	}
+	for _, c := range cases {
+		response := post(t, server(&fake{err: c.err}), "Bearer "+key, `{"paragraphs":["x"]}`)
+		if response.Code != c.status || strings.TrimSpace(response.Body.String()) != c.body {
+			t.Errorf("%v: status %d body %s, want %d %s", c.err, response.Code, response.Body, c.status, c.body)
+		}
+	}
+}
+
+func TestHealthAnswersWithoutAKey(t *testing.T) {
+	response := httptest.NewRecorder()
+	server(&fake{}).Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/health", nil))
+	if response.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200", response.Code)
+	}
+}
