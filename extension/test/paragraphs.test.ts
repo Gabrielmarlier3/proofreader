@@ -1,0 +1,87 @@
+import { describe, expect, it } from "vitest";
+import { afterApply, ignoreKey, locate, pickLines, splitLines, worthChecking } from "../src/content/paragraphs";
+import type { Issue } from "../src/shared/types";
+
+const issue = (start: number, end: number, original: string, suggestion: string): Issue => ({
+  start, end, original, suggestion, kind: "spelling", reason: "r",
+});
+
+describe("splitLines", () => {
+  it("keeps the offset of each line in the whole text", () => {
+    expect(splitLines("Oi\n\nTudo bem?")).toEqual([
+      { text: "Oi", start: 0 },
+      { text: "", start: 3 },
+      { text: "Tudo bem?", start: 4 },
+    ]);
+  });
+});
+
+describe("worthChecking", () => {
+  it("skips lines without words and lines over the server limit", () => {
+    expect(worthChecking("Eu vou")).toBe(true);
+    expect(worthChecking("  ")).toBe(false);
+    expect(worthChecking("123 456")).toBe(false);
+    expect(worthChecking(":) :)")).toBe(false);
+    expect(worthChecking("a".repeat(2001))).toBe(false);
+  });
+});
+
+describe("pickLines", () => {
+  const lines = splitLines("Primeira linha aqui\nSegunda linha aqui\nTerceira linha aqui");
+
+  it("starts with the line under the caret and leaves out known lines", () => {
+    expect(pickLines(lines, 45, () => false)).toEqual(["Terceira linha aqui", "Segunda linha aqui", "Primeira linha aqui"]);
+    expect(pickLines(lines, 0, (line) => line.startsWith("Segunda"))).toEqual(["Primeira linha aqui", "Terceira linha aqui"]);
+  });
+
+  it("sends a repeated line once", () => {
+    expect(pickLines(splitLines("Mesma frase aqui\nMesma frase aqui"), null, () => false)).toEqual(["Mesma frase aqui"]);
+  });
+
+  it("stops at three lines or 1500 characters per request, but always takes one line", () => {
+    const many = splitLines(Array.from({ length: 12 }, (_, i) => `Linha número ${i}`).join("\n"));
+    expect(pickLines(many, null, () => false)).toHaveLength(3);
+    const long = splitLines(["a".repeat(1400), "b".repeat(1400)].map((t) => `Palavra ${t}`).join("\n"));
+    expect(pickLines(long, null, () => false)).toHaveLength(1);
+    expect(pickLines(splitLines(`Texto ${"c".repeat(1900)}`), null, () => false)).toHaveLength(1);
+  });
+});
+
+describe("locate", () => {
+  it("places the issues of each line in the whole text and drops ignored or stale ones", () => {
+    const text = "Tudo certo\nEu vou amanha com os menino.";
+    const results = new Map([
+      ["Eu vou amanha com os menino.", [issue(7, 13, "amanha", "amanhã"), issue(18, 27, "os menino", "os meninos"), issue(0, 2, "XX", "Eu")]],
+    ]);
+    const ignored = new Set([ignoreKey("Eu vou amanha com os menino.", { start: 18, original: "os menino" })]);
+    const located = locate(splitLines(text), results, ignored);
+    expect(located.map((l) => [l.at, l.until, l.original])).toEqual([[18, 24, "amanha"]]);
+    expect(text.slice(located[0]!.at, located[0]!.until)).toBe("amanha");
+  });
+});
+
+describe("afterApply", () => {
+  it("rewrites the line and shifts the issues that come after the applied one", () => {
+    const line = "Eu vou amanha com os menino.";
+    const issues = [issue(7, 13, "amanha", "amanhã"), issue(18, 27, "os menino", "os meninos")];
+    const next = afterApply(line, issues, issues[0]!);
+    expect(next.line).toBe("Eu vou amanhã com os menino.");
+    expect(next.issues).toEqual([issue(18, 27, "os menino", "os meninos")]);
+    const longer = afterApply(next.line, next.issues, next.issues[0]!);
+    expect(longer.line).toBe("Eu vou amanhã com os meninos.");
+    expect(longer.issues).toEqual([]);
+  });
+
+  it("moves later issues by the change in length", () => {
+    const line = "o que agente viu ontem pao";
+    const issues = [issue(6, 12, "agente", "a gente"), issue(23, 26, "pao", "pão")];
+    const next = afterApply(line, issues, issues[0]!);
+    expect(next.line).toBe("o que a gente viu ontem pao");
+    expect(next.issues).toEqual([issue(24, 27, "pao", "pão")]);
+    expect(next.line.slice(24, 27)).toBe("pao");
+    const shorter = [issue(3, 5, ",,", ","), issue(9, 14, "texto", "Texto")];
+    const removal = afterApply("fim,, do texto", shorter, shorter[0]!);
+    expect(removal.line).toBe("fim, do texto");
+    expect(removal.issues).toEqual([issue(8, 13, "texto", "Texto")]);
+  });
+});
