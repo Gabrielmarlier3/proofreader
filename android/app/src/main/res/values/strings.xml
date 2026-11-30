@@ -32,6 +32,8 @@
     <string name="fix_setup_text">Proofreader checks through a server of your own. Open the app and give its address and access key.</string>
     <string name="fix_open_settings">Open the settings</string>
     <string name="error_offline">The server did not answer. Check the address and your network.</string>
+    <string name="error_dns">The phone could not find the server. Is the VPN, such as Tailscale, on?</string>
+    <string name="error_blocked">Android is keeping Proofreader off the internet in the background. Allow it to run in the background, below.</string>
     <string name="error_unauthorized">The server refused the access key.</string>
     <string name="error_rate_limited">The limit of checks per hour was reached.</string>
     <string name="error_subscription_limit">The limit of your Claude subscription was reached.</string>

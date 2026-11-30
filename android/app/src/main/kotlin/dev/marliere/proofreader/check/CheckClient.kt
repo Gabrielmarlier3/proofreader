@@ -6,6 +6,7 @@ import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.UnknownHostException
 
 sealed interface CheckResult {
     data class Ok(val sentences: List<List<Issue>>) : CheckResult
@@ -49,6 +50,9 @@ private fun issuesOf(array: JSONArray?): List<Issue> {
     }
 }
 
+// Names a failure to reach the server: a name the phone could not resolve, or a server it could not talk to.
+fun networkFailure(failure: IOException): String = if (failure is UnknownHostException) "dns" else "offline"
+
 // Sends sentences to a server of the person's own, telling an unreachable server apart from one that refused.
 class CheckClient(
     private val serverUrl: String,
@@ -75,8 +79,8 @@ class CheckClient(
             val status = connection.responseCode
             val stream = if (status in 200..299) connection.inputStream else connection.errorStream
             interpret(status, stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "")
-        } catch (_: IOException) {
-            CheckResult.Failed("offline")
+        } catch (failure: IOException) {
+            CheckResult.Failed(networkFailure(failure))
         } finally {
             connection.disconnect()
         }

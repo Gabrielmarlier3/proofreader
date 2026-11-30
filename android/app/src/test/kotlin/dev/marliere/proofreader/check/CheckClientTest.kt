@@ -63,6 +63,14 @@ class CheckClientTest {
     }
 
     @Test
+    fun tellsAServerNameThatDoesNotResolveFromOneThatDoesNotAnswer() {
+        assertEquals("dns", networkFailure(java.net.UnknownHostException("prod.example")))
+        assertEquals("offline", networkFailure(java.net.ConnectException("refused")))
+        assertEquals("offline", networkFailure(java.net.SocketTimeoutException("slow")))
+        assertEquals(CheckResult.Failed("dns"), CheckClient("https://name-that-does-not-exist.invalid", "right", connectTimeout = 500).check(listOf("Oi tudo bem?"), "pt-BR"))
+    }
+
+    @Test
     fun readsTheLimitOfTheSubscriptionWithItsReset() {
         assertEquals(CheckResult.Failed("subscription_limit", "2026-11-30T18:00:00Z"), interpret(429, """{"error":"subscription_limit","resets_at":"2026-11-30T18:00:00Z"}"""))
         assertEquals(CheckResult.Failed("billing_guard"), interpret(503, """{"error":"billing_guard"}"""))

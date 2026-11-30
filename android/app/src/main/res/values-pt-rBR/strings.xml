@@ -30,6 +30,8 @@
     <string name="fix_setup_text">O Proofreader corrige por um servidor seu. Abra o app e informe o endereço e a chave de acesso.</string>
     <string name="fix_open_settings">Abrir as configurações</string>
     <string name="error_offline">O servidor não respondeu. Confira o endereço e a sua rede.</string>
+    <string name="error_dns">O telefone não achou o servidor. A VPN, como o Tailscale, está ligada?</string>
+    <string name="error_blocked">O Android está deixando o Proofreader sem internet em segundo plano. Permita que ele rode em segundo plano, logo abaixo.</string>
     <string name="error_unauthorized">O servidor recusou a chave de acesso.</string>
     <string name="error_rate_limited">O limite de correções por hora foi atingido.</string>
     <string name="error_subscription_limit">O limite da sua assinatura do Claude foi atingido.</string>

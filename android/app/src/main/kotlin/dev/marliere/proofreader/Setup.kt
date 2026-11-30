@@ -1,6 +1,8 @@
 package dev.marliere.proofreader
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkInfo
 import dev.marliere.proofreader.check.CheckClient
 import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.check.Shared
@@ -35,6 +37,16 @@ object Proofreader {
     private fun fetch(context: Context, sentences: List<String>): CheckResult {
         val setup = Setup(context)
         if (!setup.ready) return CheckResult.Failed("not_configured")
-        return CheckClient(setup.serverUrl, setup.accessKey).check(sentences, reasonLocale())
+        val result = CheckClient(setup.serverUrl, setup.accessKey).check(sentences, reasonLocale())
+        if (result is CheckResult.Failed && (result.error == "offline" || result.error == "dns") && blocked(context)) return CheckResult.Failed("blocked")
+        return result
+    }
+
+    // Says whether Android is keeping this app off the network, as it may do to apps in the background or under Data Saver.
+    @Suppress("DEPRECATION")
+    private fun blocked(context: Context): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        if (connectivity.activeNetworkInfo?.detailedState == NetworkInfo.DetailedState.BLOCKED) return true
+        return connectivity.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
 }

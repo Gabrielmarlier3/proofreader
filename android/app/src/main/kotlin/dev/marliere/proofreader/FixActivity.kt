@@ -265,6 +265,8 @@ fun kindLabel(kind: Kind) = when (kind) {
 fun errorText(context: android.content.Context, error: String, resetsAt: String? = null): String {
     val id = when (error) {
         "offline" -> R.string.error_offline
+        "dns" -> R.string.error_dns
+        "blocked" -> R.string.error_blocked
         "unauthorized" -> R.string.error_unauthorized
         "rate_limited" -> R.string.error_rate_limited
         "subscription_limit" -> R.string.error_subscription_limit
