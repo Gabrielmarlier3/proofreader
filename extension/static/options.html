@@ -9,9 +9,22 @@
 <body>
 <main>
 <h1>Configurações do Proofreader</h1>
-<p class="muted">O texto vai para o seu servidor, que pergunta ao Claude Haiku pela sua assinatura. Campos de senha, e-mail, número, telefone e cartão nunca são lidos.</p>
+<p class="muted">O Proofreader pergunta ao Claude Haiku pela sua assinatura do Claude. Campos de senha, e-mail, número, telefone e cartão nunca são lidos.</p>
 
-<h2>Servidor</h2>
+<h2>Conexão</h2>
+<div class="choices">
+  <label class="choice"><input type="radio" name="connection" value="local" id="connection-local">
+    <span><strong>Neste computador</strong><br><span class="muted">O ajudante instalado aqui roda o Claude Code com o seu login.</span></span></label>
+  <label class="choice"><input type="radio" name="connection" value="server" id="connection-server">
+    <span><strong>Servidor próprio</strong><br><span class="muted">Um servidor seu roda o Proofreader e o Claude Code para os seus aparelhos.</span></span></label>
+</div>
+
+<section id="local-panel">
+  <p class="status" id="helper-status">Verificando o ajudante…</p>
+  <div class="actions"><button type="button" id="recheck">Verificar de novo</button></div>
+</section>
+
+<section id="server-panel" hidden>
 <form id="server">
   <label class="field"><span>Endereço</span><input type="url" id="server-url" placeholder="https://servidor:8443" required></label>
   <label class="field"><span>Chave de acesso</span><input type="password" id="access-key" autocomplete="off" required></label>
@@ -21,6 +34,7 @@
   </div>
   <p class="status" id="server-status"></p>
 </form>
+</section>
 
 <h2>Sites desligados</h2>
 <p class="muted" id="no-sites">Nenhum. Use o botão da extensão para desligar a correção num site.</p>

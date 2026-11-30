@@ -42,7 +42,7 @@ function reasonLocale(): string {
 
 function fromNative(reply: NativeReply): CheckResponse {
   if (reply.ok && reply.paragraphs) return { ok: true, paragraphs: reply.paragraphs.map((p) => p.issues ?? []) };
-  const error = reply.error ?? "check_failed";
+  const error = reply.error === "not_configured" ? "helper_unconfigured" : reply.error ?? "check_failed";
   return reply.resets_at ? { ok: false, error, resetsAt: reply.resets_at } : { ok: false, error };
 }
 

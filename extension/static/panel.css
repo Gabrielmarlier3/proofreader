@@ -38,3 +38,7 @@ button.primary { border-color: var(--accent); background: var(--accent); color: 
 a { color: var(--accent); }
 ul.sites { margin: 0; padding: 0; list-style: none; }
 ul.sites li { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+.choices { display: grid; gap: 8px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.choice input { margin-top: 3px; accent-color: var(--accent); }
+section { margin-top: 14px; }

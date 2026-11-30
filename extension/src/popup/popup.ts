@@ -1,4 +1,4 @@
-import { describe, loadSettings, saveSettings } from "../shared/settings";
+import { connectionOf, describe, loadSettings, saveSettings } from "../shared/settings";
 import type { Status } from "../shared/types";
 
 const enabled = document.getElementById("enabled") as HTMLInputElement;
@@ -30,8 +30,9 @@ async function show(): Promise<void> {
   }
 
   const { status: last } = (await chrome.storage.session.get("status")) as { status?: Status };
-  status.textContent = !settings.serverUrl || !settings.accessKey ? describe({ error: "not_configured" }) : describe(last ?? null);
-  status.classList.toggle("error", Boolean(last?.error) || !settings.serverUrl);
+  const unconfigured = connectionOf(settings) === "server" && (!settings.serverUrl || !settings.accessKey);
+  status.textContent = unconfigured ? describe({ error: "not_configured" }) : describe(last ?? null);
+  status.classList.toggle("error", unconfigured || Boolean(last?.error));
 
   enabled.onchange = async () => {
     await saveSettings({ enabled: enabled.checked });

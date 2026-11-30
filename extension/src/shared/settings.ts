@@ -42,6 +42,7 @@ const messages: Record<CheckError, string> = {
   helper_missing: "O ajudante do Proofreader não está instalado neste computador. Baixe e rode o instalador.",
   helper_forbidden: "O ajudante instalado não reconhece esta extensão. Rode o instalador de novo.",
   helper_crashed: "O ajudante do Proofreader parou. Ele abre de novo na próxima correção.",
+  helper_unconfigured: "O ajudante está instalado sem saber onde está o Claude Code. Rode o instalador de novo.",
   not_logged_in: "O Claude Code não está logado. Rode claude no terminal e entre com a sua conta do Claude.",
   no_subscription: "O Claude Code está logado sem a assinatura do Claude. Rode claude, use /login e entre com a conta do Claude.",
 };

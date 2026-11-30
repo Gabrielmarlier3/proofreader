@@ -21,6 +21,7 @@ export type CheckError =
   | "helper_missing"
   | "helper_forbidden"
   | "helper_crashed"
+  | "helper_unconfigured"
   | "not_logged_in"
   | "no_subscription";
 
