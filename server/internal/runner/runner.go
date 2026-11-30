@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	maxActive  = 2
+	maxActive  = 4
 	maxIdle    = 30 * time.Minute
 	sweepEvery = time.Minute
 )
