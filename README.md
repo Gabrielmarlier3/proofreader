@@ -76,8 +76,14 @@ The installer finds Claude Code by itself, because a browser does not see the PA
 - **When it sends:** text is checked sentence by sentence.
   - A sentence that ends in a period, question mark or exclamation mark goes as soon as it ends, while you write the next one;
   - the sentence you are still typing waits for a pause, one second unless you change it in the advanced settings;
-  - only sentences that changed are sent, up to eight per request and two requests at a time, and the ones already checked are remembered until the browser closes, in memory, never on disk. A long pasted text gets underlined bit by bit.
+  - only sentences that changed are sent, two per request, nearest the cursor first, and up to three requests at a time; the ones already checked are remembered until the browser closes, in memory, never on disk. A long pasted text gets underlined bit by bit.
 - **Where the text goes:** to Anthropic, through your Claude Code, like any prompt you type there. You can turn checking off everywhere or on one site from the extension button.
+- **What the helper remembers:** a sentence it already checked is answered at once, without claude.
+  - It keeps, in an SQLite database, the fixes found for each sentence under a SHA-256 fingerprint of the sentence, never the sentence itself. The fixes do hold the wrong words and their suggestions.
+  - A first answer is provisional: the next time the sentence comes, claude is asked again in the background, and only two agreeing answers confirm it.
+  - A sentence unused for 90 days is forgotten, and every use renews it.
+  - Words that exist in no language you write and have one correction, such as "amanha", join a list once claude marks them so in three different sentences, and are blocked for good if it ever fixes them otherwise. A sentence is also looked up with those words fixed, so "Vou amanha cedo." is answered at once when "Vou amanhã cedo." was checked before.
+  - *Ignore* on a fix makes the helper forget that sentence and keep the word out of the list.
 
 ## Your subscription, and its limits
 
@@ -107,6 +113,9 @@ Authorization: Bearer <access key>
 - **Limits:** at most 20 paragraphs of 2000 characters and 64 KB per request. `locale` is `pt-BR` (the default) or `en`. Offsets count UTF-16 code units, the unit of JavaScript strings.
 - **Errors:** `401 unauthorized`, `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 subscription_limit` (with `resets_at` when known), `503 billing_guard`, `502 check_failed`.
 - **Health:** `GET /health` answers 200 without a key.
+- **Memory:** with `DATA_DIR`, the server remembers sentences as described above.
+  - `POST /v1/forget` with `{"paragraph": "...", "locale": "pt-BR", "original": "amanha"}` forgets a sentence whose fix the person turned down and answers 204.
+  - `GET /v1/stats` answers `{"days": 7, "memory": ..., "model": ...}`, the sentences of the last week answered from memory and by claude.
 
 | Variable | Meaning |
 |---|---|
@@ -118,6 +127,7 @@ Authorization: Bearer <access key>
 | `CLAUDE_HOME` | Writable directory used as home, config directory and working directory of `claude` |
 | `CHECKS_PER_HOUR` | Checks accepted per hour |
 | `WARM_PROCESSES` | `claude` processes kept started and waiting, from 0 to 4 |
+| `DATA_DIR` | Optional writable directory for the memory database, `memory.db`. Without it the server remembers nothing |
 
 In the extension button, choose *Server* and give the address and the key; the browser asks for access to that address.
 

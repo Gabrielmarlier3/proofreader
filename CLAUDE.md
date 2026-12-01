@@ -15,6 +15,7 @@ Grammar checker for the browser: a Chromium extension (`extension/`) sends the p
 - The extension never reads password, e-mail, number, phone, URL, card or one-time-code fields, nor code editors. The Android bubble leaves out password, e-mail, URL, number, phone and date fields.
 - No comment in the code besides one short line stating the purpose of a function, type or package.
 - Server logs go through `log/slog`, and only for start, stop and failures.
+- `server/internal/memory` keeps fixes under SHA-256 fingerprints and never stores a sentence. Run the live quality test (`go test -tags live ./internal/runner/`) after changing the prompt, the schema, the input or the model, since the memory starts over with each of them.
 
 ## Documents
 
