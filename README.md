@@ -113,7 +113,7 @@ Authorization: Bearer <access key>
 | `PORT` | Port of the HTTP server |
 | `ACCESS_KEY_FILE` | File with the bearer key, at least 32 characters |
 | `CLAUDE_BINARY` | Path of the `claude` binary |
-| `CLAUDE_MODEL` | `haiku` or `sonnet` |
+| `CLAUDE_MODEL` | `haiku` or `sonnet`. In the live test below, `sonnet` caught 40 of 40 known errors in every run and `haiku` 36 to 38, in about the same time; `haiku` spends less of the subscription |
 | `CLAUDE_TOKEN_FILE` | File with the token printed by `claude setup-token` |
 | `CLAUDE_HOME` | Writable directory used as home, config directory and working directory of `claude` |
 | `CHECKS_PER_HOUR` | Checks accepted per hour |
@@ -174,7 +174,9 @@ cd android
 
 - **Version:** `VERSION` at the root is the only place it is written. The binaries, the extension manifest and the release file names all read it.
 - **Half of the machine:** builds and tests never use more than that.
-- **Live test:** it starts real `claude` processes and spends a little of the subscription. It is `go test -tags live ./internal/agent/` in `server/`, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`.
+- **Live tests:** they start real `claude` processes and spend a little of the subscription, with `LIVE_CLAUDE_BINARY`, `LIVE_CLAUDE_MODEL`, `LIVE_CLAUDE_HOME` and either `LIVE_CLAUDE_TOKEN_FILE` or `LIVE_CLAUDE_CONFIG_DIR`, in `server/`.
+  - `go test -tags live ./internal/agent/` checks one process at a time and reports its times and memory.
+  - `go test -tags live ./internal/runner/` checks 36 sentences with 40 known errors through the whole service, in pairs as the clients send them. It fails below 95% or on any edit to a correct sentence; run it after changing the prompt, the schema, the input or the model. It needs `LIVE_CLAUDE_CONFIG_DIR`.
 - **Android debug build:** it also reaches `http://127.0.0.1`, for a test server through `adb reverse`, and has a plain text field (`TestFieldActivity`) for trying the spell checker on a device.
 - **Extension ID:** the manifest's `key` pins it to `eienmdepmcdainljclahkdmdlabghgim`, the ID the helper allows. `PROOFREADER_HOST_PERMISSIONS` grants a build access to a self-hosted server at install time.
 
