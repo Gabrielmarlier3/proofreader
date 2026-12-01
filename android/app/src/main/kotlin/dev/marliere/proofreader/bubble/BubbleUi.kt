@@ -1,11 +1,13 @@
 package dev.marliere.proofreader.bubble
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +55,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.marliere.proofreader.R
+import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Progress
 import dev.marliere.proofreader.check.around
@@ -60,15 +66,20 @@ import dev.marliere.proofreader.kindLabel
 import dev.marliere.proofreader.ui.Dot
 import dev.marliere.proofreader.ui.Glyph
 import dev.marliere.proofreader.ui.GlyphButton
+import dev.marliere.proofreader.ui.GlyphIcon
 import dev.marliere.proofreader.ui.LocalPalette
 import dev.marliere.proofreader.ui.Palette
 import dev.marliere.proofreader.ui.PrimaryButton
 import dev.marliere.proofreader.ui.SecondaryButton
+import kotlinx.coroutines.delay
 
 private val countColor = Color(0xFFE5484D)
 private val checkingColor = Color(0xFF8B8D98)
 private val problemColor = Color(0xFF60646C)
+private val cleanColor = Color(0xFF30A46C)
 private const val WAVE_MS = 900
+private const val CLEAN_STAYS_MS = 1_200L
+private const val CLEAN_FADES_MS = 300
 private const val WAVE_STEP_MS = 150
 
 sealed interface Badge {
@@ -77,6 +88,20 @@ sealed interface Badge {
     data class Count(val count: Int, val pending: Boolean = false) : Badge
     data class Failed(val error: String, val resetsAt: String?) : Badge
     data object Unconfigured : Badge
+    data object Clean : Badge
+}
+
+// The bubble's state after a change: the count while errors are known, dots while asking, a check right after a check
+// of the whole text finds nothing, or nothing at all.
+fun nextBadge(previous: Badge, issues: Int, progress: Progress, asked: Boolean, failure: CheckResult.Failed?): Badge {
+    val checking = asked && progress.waiting
+    return when {
+        issues > 0 -> Badge.Count(issues, pending = checking)
+        checking -> Badge.Checking
+        asked && !progress.complete && failure != null -> Badge.Failed(failure.error, failure.resetsAt)
+        asked && progress.complete && (previous == Badge.Checking || previous is Badge.Count || previous == Badge.Clean) -> Badge.Clean
+        else -> Badge.Hidden
+    }
 }
 
 interface BubbleActions {
@@ -109,16 +134,27 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
     val (label, color) = when (badge) {
         is Badge.Count -> badge.count.toString() to countColor
         Badge.Checking -> "···" to checkingColor
+        Badge.Clean -> "" to cleanColor
         else -> "!" to problemColor
     }
     val description = when (badge) {
         is Badge.Count -> pluralStringResource(R.plurals.bubble_count, badge.count, badge.count)
         Badge.Checking -> stringResource(R.string.bubble_checking)
+        Badge.Clean -> stringResource(R.string.bubble_clean)
         else -> stringResource(R.string.bubble_failed)
+    }
+    val fading = remember { Animatable(1f) }
+    LaunchedEffect(badge) {
+        fading.snapTo(1f)
+        if (badge == Badge.Clean) {
+            delay(CLEAN_STAYS_MS)
+            fading.animateTo(0f, tween(CLEAN_FADES_MS))
+        }
     }
     Box(
         Modifier
             .size(BUBBLE_DP.dp)
+            .graphicsLayer { alpha = fading.value }
             .clickable(interactionSource = null, indication = null, role = Role.Button) { actions.open() }
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -135,6 +171,7 @@ fun BubbleChip(model: BubbleModel, actions: BubbleActions) {
         ) {
             when {
                 badge == Badge.Checking -> Wave()
+                badge == Badge.Clean -> GlyphIcon(Glyph.CHECK, Color.White, 16.dp, stroke = 3f)
                 badge is Badge.Count && badge.pending -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(label, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.width(4.dp))

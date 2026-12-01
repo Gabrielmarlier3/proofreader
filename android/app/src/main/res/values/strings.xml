@@ -79,6 +79,7 @@
     <string name="background_allow">Allow in the background</string>
     <string name="bubble_service_description">Underlines the errors Proofreader finds in the field you are typing in and shows how many there are in a bubble next to it, checking each sentence again whenever it changes. Tap the bubble to go through them one by one or fix them all at once. It reads only the field you are typing in, never passwords, and keeps nothing.</string>
     <string name="bubble_checking">Checking…</string>
+    <string name="bubble_clean">All good: no errors found.</string>
     <string name="bubble_failed">Checking failed. Tap to see why.</string>
     <string name="walk_position">%1$s · %2$d of %3$d</string>
     <string name="walk_apply">Apply</string>

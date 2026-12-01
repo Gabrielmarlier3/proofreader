@@ -77,6 +77,7 @@
     <string name="background_allow">Permitir em segundo plano</string>
     <string name="bubble_service_description">Sublinha os erros que o Proofreader acha no campo em que você digita e mostra quantos há numa bolinha ao lado, conferindo de novo cada frase sempre que ela muda. Toque na bolinha para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
     <string name="bubble_checking">Conferindo…</string>
+    <string name="bubble_clean">Tudo certo: nenhum erro encontrado.</string>
     <string name="bubble_failed">A correção falhou. Toque para ver o motivo.</string>
     <string name="walk_position">%1$s · %2$d de %3$d</string>
     <string name="walk_apply">Aplicar</string>

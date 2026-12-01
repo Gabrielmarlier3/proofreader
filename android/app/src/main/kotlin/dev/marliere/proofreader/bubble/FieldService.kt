@@ -37,6 +37,7 @@ private const val TYPING_PAUSE = 1_200L
 private const val ECHO = 1_000L
 private const val REDRAW_AFTER = 250L
 private const val REDRAWS = 4
+private const val CLEAN_SHOWN = 1_500L
 
 // Whether the bubble underlines fields, and the text of a field it cannot draw in, for the system spell checker to know where to step aside.
 object Underlined {
@@ -69,6 +70,12 @@ class FieldService : AccessibilityService(), BubbleActions {
     private val refresh = Runnable { refresh() }
     private val check = Runnable { check() }
     private val redraw = Runnable { place() }
+    private val fade = Runnable {
+        if (model.badge == Badge.Clean) {
+            model.badge = Badge.Hidden
+            place()
+        }
+    }
     private val landed = Runnable {
         show()
         place()
@@ -124,6 +131,7 @@ class FieldService : AccessibilityService(), BubbleActions {
     // A change typed by the person: what is known shows at once, and the check goes after a sentence ends or the typing pauses.
     private fun changed() {
         main.removeCallbacks(check)
+        main.removeCallbacks(fade)
         closePanel(collapse = false)
         show()
         main.postDelayed(check, pauseFor(text, field?.textSelectionEnd?.takeIf { it >= 0 }, SENTENCE_PAUSE, TYPING_PAUSE))
@@ -158,19 +166,18 @@ class FieldService : AccessibilityService(), BubbleActions {
         model.index = keepOpen(model.issues, open)
         model.progress = progress
         if (model.badge == Badge.Unconfigured && !Setup(this).ready) return
-        val failure = shared.lastFailure
-        val checking = asked == text && progress.waiting
-        model.badge = when {
-            model.issues.isNotEmpty() -> Badge.Count(model.issues.size, pending = checking)
-            checking -> Badge.Checking
-            asked == text && !progress.complete && failure != null -> Badge.Failed(failure.error, failure.resetsAt)
-            else -> Badge.Hidden
+        val previous = model.badge
+        model.badge = nextBadge(previous, model.issues.size, progress, asked == text, shared.lastFailure)
+        if (model.badge == Badge.Clean && previous != Badge.Clean) {
+            main.removeCallbacks(fade)
+            main.postDelayed(fade, CLEAN_SHOWN)
         }
-        if (panelOpen && model.badge == Badge.Hidden) closePanel(collapse = false)
+        if (panelOpen && (model.badge == Badge.Hidden || model.badge == Badge.Clean)) closePanel(collapse = false)
     }
 
     private fun forget() {
         main.removeCallbacks(check)
+        main.removeCallbacks(fade)
         field = null
         text = ""
         asked = null
