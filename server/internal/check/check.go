@@ -75,17 +75,11 @@ func (s *Service) Check(ctx context.Context, paragraphs []string, locale string)
 	if err := s.admit(); err != nil {
 		return nil, err
 	}
-	var input bytes.Buffer
-	encoder := json.NewEncoder(&input)
-	encoder.SetEscapeHTML(false)
-	request := struct {
-		ReasonLanguage string   `json:"reason_language"`
-		Paragraphs     []string `json:"paragraphs"`
-	}{language, paragraphs}
-	if err := encoder.Encode(request); err != nil {
-		return nil, fmt.Errorf("check: encode paragraphs: %w", err)
+	input, err := message(language, paragraphs)
+	if err != nil {
+		return nil, err
 	}
-	raw, err := s.Checker.Check(ctx, strings.TrimSpace(input.String()))
+	raw, err := s.Checker.Check(ctx, input)
 	if errors.Is(err, agent.ErrBilling) {
 		s.mu.Lock()
 		s.blocked = true
@@ -96,6 +90,33 @@ func (s *Service) Check(ctx context.Context, paragraphs []string, locale string)
 		return nil, err
 	}
 	return Locate(paragraphs, raw)
+}
+
+// The user message for claude: JSON with a space after every separator, a shape in which the model misses fewer errors than compact JSON.
+func message(language string, paragraphs []string) (string, error) {
+	quoted := make([]string, len(paragraphs))
+	for i, p := range paragraphs {
+		q, err := quote(p)
+		if err != nil {
+			return "", err
+		}
+		quoted[i] = q
+	}
+	lang, err := quote(language)
+	if err != nil {
+		return "", err
+	}
+	return `{"reason_language": ` + lang + `, "paragraphs": [` + strings.Join(quoted, ", ") + `]}`, nil
+}
+
+func quote(text string) (string, error) {
+	var out bytes.Buffer
+	encoder := json.NewEncoder(&out)
+	encoder.SetEscapeHTML(false)
+	if err := encoder.Encode(text); err != nil {
+		return "", fmt.Errorf("check: encode paragraphs: %w", err)
+	}
+	return strings.TrimSpace(out.String()), nil
 }
 
 func (s *Service) admit() error {

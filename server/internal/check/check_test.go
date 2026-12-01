@@ -142,13 +142,14 @@ func (r *recorder) Check(ctx context.Context, input string) (json.RawMessage, er
 	return r.output, r.err
 }
 
-func TestCheckSendsTheParagraphsAsJSONWithoutEscapingHTML(t *testing.T) {
+func TestCheckSendsTheParagraphsAsSpacedJSONWithoutEscapingHTML(t *testing.T) {
 	r := &recorder{output: json.RawMessage(`{"paragraphs":[{"index":0,"edits":[]}]}`)}
 	s := &Service{Checker: r, ChecksPerHour: 10, Now: time.Now}
-	if _, err := s.Check(context.Background(), []string{`<b>"oi"</b> & tchau`}, "pt-BR"); err != nil {
+	if _, err := s.Check(context.Background(), []string{`<b>"oi"</b> & tchau`, "Segunda frase."}, "pt-BR"); err != nil {
 		t.Fatalf("Check: %v", err)
 	}
-	if want := `{"reason_language":"Brazilian Portuguese","paragraphs":["<b>\"oi\"</b> & tchau"]}`; r.inputs[0] != want {
+	want := `{"reason_language": "Brazilian Portuguese", "paragraphs": ["<b>\"oi\"</b> & tchau", "Segunda frase."]}`
+	if r.inputs[0] != want {
 		t.Fatalf("claude received %s, want %s", r.inputs[0], want)
 	}
 }
@@ -196,7 +197,7 @@ func TestCheckAsksForReasonsInTheLanguageOfTheLocale(t *testing.T) {
 	if _, err := s.Check(context.Background(), []string{"She dont"}, "en"); err != nil {
 		t.Fatalf("Check: %v", err)
 	}
-	if want := `{"reason_language":"English","paragraphs":["She dont"]}`; r.inputs[0] != want {
+	if want := `{"reason_language": "English", "paragraphs": ["She dont"]}`; r.inputs[0] != want {
 		t.Fatalf("claude received %s, want %s", r.inputs[0], want)
 	}
 	if _, err := s.Check(context.Background(), []string{"x"}, "fr"); err == nil {
