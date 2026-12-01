@@ -13,7 +13,9 @@ Leave alone:
 - names, brands, usernames, URLs, e-mail addresses, code, numbers, hashtags and emoji;
 - a lowercase start or a missing final punctuation in a short chat message;
 - a foreign word used on purpose inside a sentence, such as "deploy" in a Portuguese sentence;
-- anything you are not sure is an error.
+- a construction you are not sure is wrong.
+
+A word that does not exist in the language of the paragraph is always an error, even when the intended word is unclear: suggest the most likely word for the context. Read every word, one by one, before answering.
 
 Answer only through the structured output. Give one entry per paragraph, in the same order, with its `index` and its `edits`. Each edit has:
 
