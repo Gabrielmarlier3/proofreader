@@ -32,6 +32,13 @@ func (f *fake) Check(ctx context.Context, paragraphs []string, locale string) ([
 	return []check.Paragraph{{Issues: []check.Issue{{Start: 0, End: 6, Original: paragraphs[0][:6], Suggestion: "x", Kind: "spelling", Reason: "r"}}}}, nil
 }
 
+func (f *fake) Forget(sentence, locale, original string) error {
+	f.mu.Lock()
+	f.locales = append(f.locales, "forget:"+locale+":"+original)
+	f.mu.Unlock()
+	return nil
+}
+
 type session struct {
 	t       *testing.T
 	in      *nativemsg.Writer
@@ -168,5 +175,24 @@ func TestHostWithoutClaudeAnswersEveryCheckWithItsProblem(t *testing.T) {
 	inW.Close()
 	if err := <-done; err != nil {
 		t.Fatalf("Serve: %v", err)
+	}
+}
+
+func TestHostForgetsASentenceTheExtensionTurnedDown(t *testing.T) {
+	service := &fake{}
+	s := open(t, service)
+	s.send(map[string]any{"id": "f1", "type": "forget", "paragraphs": []string{"Eu vou amanha."}, "locale": "pt-BR", "original": "amanha"})
+	if got := s.receive(); got["id"] != "f1" || got["ok"] != true {
+		t.Fatalf("forget reply = %v", got)
+	}
+	s.send(map[string]any{"id": "f2", "type": "forget", "paragraphs": []string{"a", "b"}, "locale": "pt-BR"})
+	if got := s.receive(); got["error"] != "invalid_request" {
+		t.Fatalf("forget of two paragraphs = %v", got)
+	}
+	if err := s.close(); err != nil {
+		t.Fatalf("Serve: %v", err)
+	}
+	if len(service.locales) != 1 || service.locales[0] != "forget:pt-BR:amanha" {
+		t.Fatalf("service got %v", service.locales)
 	}
 }

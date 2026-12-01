@@ -18,6 +18,8 @@ const maxBody = 64 << 10
 
 type Checker interface {
 	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
+	Forget(sentence, locale, original string) error
+	Answers() (int, int, error)
 }
 
 type Server struct {
@@ -38,7 +40,54 @@ func (s *Server) Handler() http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	mux.HandleFunc("POST /v1/check", s.check)
+	mux.HandleFunc("POST /v1/forget", s.forget)
+	mux.HandleFunc("GET /v1/stats", s.stats)
 	return mux
+}
+
+// forget drops what the server remembers for a sentence whose fix the person turned down.
+func (s *Server) forget(w http.ResponseWriter, r *http.Request) {
+	if !s.authorized(r.Header.Get("Authorization")) {
+		reply(w, http.StatusUnauthorized, failure{Error: "unauthorized"})
+		return
+	}
+	var request struct {
+		Paragraph string `json:"paragraph"`
+		Locale    string `json:"locale"`
+		Original  string `json:"original"`
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxBody))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&request); err != nil {
+		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
+		return
+	}
+	locale, err := check.Validate([]string{request.Paragraph}, request.Locale)
+	if err != nil {
+		reply(w, http.StatusBadRequest, failure{Error: "invalid_request"})
+		return
+	}
+	if err := s.Service.Forget(request.Paragraph, locale, request.Original); err != nil {
+		described := check.Describe(err)
+		reply(w, http.StatusInternalServerError, failure{Error: described.Code})
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// stats says how many sentences of the last week were answered from memory and by claude.
+func (s *Server) stats(w http.ResponseWriter, r *http.Request) {
+	if !s.authorized(r.Header.Get("Authorization")) {
+		reply(w, http.StatusUnauthorized, failure{Error: "unauthorized"})
+		return
+	}
+	memory, model, err := s.Service.Answers()
+	if err != nil {
+		described := check.Describe(err)
+		reply(w, http.StatusInternalServerError, failure{Error: described.Code})
+		return
+	}
+	reply(w, http.StatusOK, map[string]int{"days": 7, "memory": memory, "model": model})
 }
 
 func (s *Server) check(w http.ResponseWriter, r *http.Request) {

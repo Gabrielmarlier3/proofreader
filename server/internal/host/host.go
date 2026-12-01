@@ -18,6 +18,7 @@ import (
 
 type Checker interface {
 	Check(ctx context.Context, paragraphs []string, locale string) ([]check.Paragraph, error)
+	Forget(sentence, locale, original string) error
 }
 
 type Host struct {
@@ -32,6 +33,7 @@ type request struct {
 	Type       string   `json:"type"`
 	Paragraphs []string `json:"paragraphs"`
 	Locale     string   `json:"locale"`
+	Original   string   `json:"original"`
 }
 
 type reply struct {
@@ -76,6 +78,21 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 		switch req.Type {
 		case "status":
 			send(reply{ID: req.ID, OK: true, Status: h.Status()})
+		case "forget":
+			if h.Service == nil {
+				send(reply{ID: req.ID, Error: h.Unavailable})
+				continue
+			}
+			locale, err := check.Validate(req.Paragraphs, req.Locale)
+			if err != nil || len(req.Paragraphs) != 1 {
+				send(reply{ID: req.ID, Error: "invalid_request"})
+				continue
+			}
+			if err := h.Service.Forget(req.Paragraphs[0], locale, req.Original); err != nil {
+				send(reply{ID: req.ID, Error: check.Describe(err).Code})
+				continue
+			}
+			send(reply{ID: req.ID, OK: true})
 		case "abort":
 			mu.Lock()
 			if cancel, found := running[req.ID]; found {

@@ -28,6 +28,16 @@ func (f *fake) Check(ctx context.Context, paragraphs []string, locale string) ([
 	return f.result, f.err
 }
 
+func (f *fake) Forget(sentence, locale, original string) error {
+	f.got = []string{sentence, original}
+	f.locale = locale
+	return f.err
+}
+
+func (f *fake) Answers() (int, int, error) {
+	return 3, 1, f.err
+}
+
 func post(t *testing.T, s *Server, auth, body string) *httptest.ResponseRecorder {
 	t.Helper()
 	request := httptest.NewRequest(http.MethodPost, "/v1/check", strings.NewReader(body))
@@ -128,5 +138,42 @@ func TestHealthAnswersWithoutAKey(t *testing.T) {
 	server(&fake{}).Handler().ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/health", nil))
 	if response.Code != http.StatusOK {
 		t.Fatalf("status %d, want 200", response.Code)
+	}
+}
+
+func send(t *testing.T, s *Server, method, path, auth, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	if auth != "" {
+		request.Header.Set("Authorization", auth)
+	}
+	response := httptest.NewRecorder()
+	s.Handler().ServeHTTP(response, request)
+	return response
+}
+
+func TestForgetDropsWhatTheServerRemembersForASentence(t *testing.T) {
+	f := &fake{}
+	s := &Server{AccessKey: key, Service: f, CheckTimeout: time.Second}
+	response := send(t, s, http.MethodPost, "/v1/forget", "Bearer "+key, `{"paragraph":"Eu vou amanha.","locale":"pt-BR","original":"amanha"}`)
+	if response.Code != http.StatusNoContent || f.got[0] != "Eu vou amanha." || f.got[1] != "amanha" || f.locale != "pt-BR" {
+		t.Fatalf("status %d, got %v %s", response.Code, f.got, f.locale)
+	}
+	if send(t, s, http.MethodPost, "/v1/forget", "Bearer wrong", `{"paragraph":"x","locale":"pt-BR"}`).Code != http.StatusUnauthorized {
+		t.Fatal("forget accepted a wrong key")
+	}
+	if send(t, s, http.MethodPost, "/v1/forget", "Bearer "+key, `{"paragraph":"","locale":"pt-BR"}`).Code != http.StatusBadRequest {
+		t.Fatal("forget accepted an empty paragraph")
+	}
+}
+
+func TestStatsSaysHowManySentencesCameFromMemory(t *testing.T) {
+	s := &Server{AccessKey: key, Service: &fake{}, CheckTimeout: time.Second}
+	response := send(t, s, http.MethodGet, "/v1/stats", "Bearer "+key, "")
+	if response.Code != http.StatusOK || strings.TrimSpace(response.Body.String()) != `{"days":7,"memory":3,"model":1}` {
+		t.Fatalf("status %d, body %s", response.Code, response.Body.String())
+	}
+	if send(t, s, http.MethodGet, "/v1/stats", "", "").Code != http.StatusUnauthorized {
+		t.Fatal("stats answered without a key")
 	}
 }
