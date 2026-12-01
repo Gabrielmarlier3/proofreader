@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { locate, splitLines } from "../src/content/paragraphs";
-import { listView } from "../src/content/view";
+import { listView, nextBadge } from "../src/content/view";
 import type { Issue, Kind } from "../src/shared/types";
 
 const issue = (start: number, end: number, original: string, suggestion: string, kind: Kind): Issue => ({
@@ -49,3 +49,29 @@ describe("listView", () => {
     expect(listView(located, "all", done, { error: "offline", message: "x" }).kind).toBe("list");
   });
 });
+
+describe("nextBadge", () => {
+  const nothing = { kind: "count", count: 0 } as const;
+
+  it("shows a check when a check of the whole field finds nothing", () => {
+    expect(nextBadge(nothing, 0, 1, null, 1, 2)).toEqual({ kind: "checking" });
+    expect(nextBadge({ kind: "checking" }, 0, 0, null, 2, 2)).toEqual({ kind: "clean" });
+    expect(nextBadge({ kind: "clean" }, 0, 0, null, 2, 2)).toEqual({ kind: "clean" });
+  });
+
+  it("shows a check when the last error is fixed", () => {
+    expect(nextBadge({ kind: "count", count: 1 }, 0, 0, null, 2, 2)).toEqual({ kind: "clean" });
+  });
+
+  it("shows nothing while typing or when nothing was checked", () => {
+    expect(nextBadge(nothing, 0, 0, null, 2, 2)).toEqual(nothing);
+    expect(nextBadge({ kind: "clean" }, 0, 0, null, 1, 2)).toEqual(nothing);
+    expect(nextBadge({ kind: "checking" }, 0, 0, null, 0, 0)).toEqual(nothing);
+  });
+
+  it("shows a failure instead of a check, and the count while errors are known", () => {
+    expect(nextBadge({ kind: "checking" }, 0, 0, { message: "offline" }, 1, 2)).toEqual({ kind: "error", message: "offline" });
+    expect(nextBadge({ kind: "checking" }, 2, 1, null, 1, 2)).toEqual({ kind: "count", count: 2 });
+  });
+});
+

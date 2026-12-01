@@ -23,6 +23,9 @@
   "action_ignore": {
     "message": "Ignore"
   },
+  "badge_clean": {
+    "message": "All good: no errors found."
+  },
   "badge_checking": {
     "message": "Checking…"
   },

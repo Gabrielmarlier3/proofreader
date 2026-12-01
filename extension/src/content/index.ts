@@ -8,12 +8,14 @@ import { Overlay } from "./overlay";
 import { afterApply, dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
+import { nextBadge } from "./view";
 
 const sentencePause = 250;
 const focusPause = 300;
 const busyRetry = 500;
 const resultsKept = 300;
 const maxInflight = 3;
+const cleanFor = 1500;
 const watchEvery = 250;
 
 interface FieldState {
@@ -29,6 +31,8 @@ interface FieldState {
   model: EditableModel | null;
   marks: Mark[];
   clipping: Element[];
+  badge: BadgeState;
+  cleanUntil: number;
 }
 
 const host = topHost();
@@ -71,6 +75,7 @@ function stateOf(el: Field): FieldState {
   const state: FieldState = {
     el, results: new Map(), ignored: new Set(), inflight: new Map(), timer: undefined, lastInput: 0,
     error: null, errorSetup: 0, resetsAt: undefined, model: null, marks: [], clipping: [],
+    badge: { kind: "count", count: 0 }, cleanUntil: 0,
   };
   if (!isTextControl(el)) {
     new MutationObserver(() => {
@@ -216,9 +221,14 @@ function render(): void {
   const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
   const checked = [...worth].filter((line) => state.results.has(line)).length;
   const error = state.error && state.errorSetup === setup ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
-  let badge: BadgeState = { kind: "count", count: located.length };
-  if (located.length === 0 && state.inflight.size > 0) badge = { kind: "checking" };
-  else if (located.length === 0 && error) badge = { kind: "error", message: error.message };
+  let badge = nextBadge(state.badge, located.length, state.inflight.size, error, checked, worth.size);
+  if (badge.kind === "clean" && state.badge.kind !== "clean") {
+    state.cleanUntil = Date.now() + cleanFor;
+    setTimeout(requestRender, cleanFor + 50);
+  } else if (badge.kind === "clean" && Date.now() >= state.cleanUntil) {
+    badge = { kind: "count", count: 0 };
+  }
+  state.badge = badge;
   overlay.draw({
     marks: state.marks,
     field,

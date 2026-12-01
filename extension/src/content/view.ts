@@ -1,6 +1,7 @@
 import { counted, t } from "../shared/i18n";
 import { titleOf } from "../shared/settings";
 import type { CheckError, Kind } from "../shared/types";
+import type { BadgeState } from "./model";
 import { around, wordOf, type Located } from "./paragraphs";
 
 export type Filter = "all" | Kind;
@@ -62,3 +63,15 @@ export function listView(issues: Located[], wanted: Filter, progress: Progress, 
     applyLabel,
   };
 }
+
+// The badge after a render: the count while errors are known, dots while asking, a check right after a check of the whole
+// field finds nothing, or nothing at all, which is a count of zero.
+export function nextBadge(previous: BadgeState, found: number, inflight: number, error: { message: string } | null, checked: number, total: number): BadgeState {
+  if (found > 0) return { kind: "count", count: found };
+  if (inflight > 0) return { kind: "checking" };
+  if (error) return { kind: "error", message: error.message };
+  const after = previous.kind === "checking" || previous.kind === "clean" || (previous.kind === "count" && previous.count > 0);
+  if (total > 0 && checked >= total && after) return { kind: "clean" };
+  return { kind: "count", count: 0 };
+}
+

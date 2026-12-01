@@ -37,6 +37,9 @@ svg { flex: none; }
   font: 600 11px/20px var(--font); text-align: center; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
 }
 .badge.checking { background: #8b8d98; }
+.badge.clean { background: #30a46c; animation: badge-fade 0.3s ease-in 1.2s forwards; }
+.badge.clean svg { display: block; margin: 4px auto 0; }
+@keyframes badge-fade { to { opacity: 0; } }
 .wave { display: inline-flex; align-items: center; gap: 2px; height: 20px; vertical-align: top; }
 .wave i { width: 3px; height: 3px; border-radius: 50%; background: #fff; animation: wave 0.9s ease-in-out infinite; }
 .wave i:nth-child(2) { animation-delay: 0.15s; }

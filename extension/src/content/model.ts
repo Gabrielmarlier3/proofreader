@@ -8,7 +8,7 @@ export interface Mark {
   boxes: Box[];
 }
 
-export type BadgeState = { kind: "hidden" } | { kind: "count"; count: number } | { kind: "checking" } | { kind: "error"; message: string };
+export type BadgeState = { kind: "hidden" } | { kind: "count"; count: number } | { kind: "checking" } | { kind: "error"; message: string } | { kind: "clean" };
 
 export interface Snapshot {
   marks: Mark[];

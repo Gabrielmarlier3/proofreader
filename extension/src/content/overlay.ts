@@ -17,6 +17,7 @@ export class Overlay {
   private readonly lines: HTMLElement;
   private readonly badge: HTMLButtonElement;
   private readonly wave: HTMLElement;
+  private readonly tick: SVGSVGElement;
   private readonly card: HTMLElement;
   private readonly list: List;
   private snapshot: Snapshot = empty;
@@ -33,6 +34,7 @@ export class Overlay {
     this.badge = button("badge");
     this.wave = element("span", "wave");
     this.wave.append(element("i"), element("i"), element("i"));
+    this.tick = icon(icons.check, 12, 3);
     this.card = element("div", "card");
     this.list = new List(actions, redraw);
     this.badge.hidden = this.card.hidden = true;
@@ -42,6 +44,7 @@ export class Overlay {
       el.addEventListener("mousedown", (event) => event.preventDefault());
     }
     this.badge.addEventListener("click", () => {
+      if (this.snapshot.badge.kind === "clean") return;
       this.hideCard();
       if (this.list.isOpen) this.list.hide();
       else this.list.show();
@@ -100,9 +103,14 @@ export class Overlay {
     }
     this.badge.hidden = false;
     this.badge.className = `badge ${state.kind}`;
-    if (state.kind !== "checking") this.badge.textContent = state.kind === "count" ? String(state.count) : "!";
-    else if (this.badge.firstChild !== this.wave) this.badge.replaceChildren(this.wave);
-    this.badge.title = state.kind === "error" ? state.message : state.kind === "checking" ? t("badge_checking") : t("badge_open_list");
+    if (state.kind === "checking") {
+      if (this.badge.firstChild !== this.wave) this.badge.replaceChildren(this.wave);
+    } else if (state.kind === "clean") {
+      if (this.badge.firstChild !== this.tick) this.badge.replaceChildren(this.tick);
+    } else {
+      this.badge.textContent = state.kind === "count" ? String(state.count) : "!";
+    }
+    this.badge.title = state.kind === "error" ? state.message : state.kind === "checking" ? t("badge_checking") : state.kind === "clean" ? t("badge_clean") : t("badge_open_list");
     const height = 20;
     const width = this.badge.offsetWidth || 20;
     const top = field.bottom - field.top < 48 ? (field.top + field.bottom) / 2 - height / 2 : field.bottom - height - 4;
