@@ -12,6 +12,7 @@ import kotlin.concurrent.thread
 class CheckClientTest {
     private lateinit var server: ServerSocket
     private val seen: MutableList<Pair<String?, JSONObject>> = Collections.synchronizedList(mutableListOf())
+    private val paths: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
     @Before
     fun start() {
@@ -22,12 +23,18 @@ class CheckClientTest {
                 socket.use {
                     val input = it.getInputStream().bufferedReader(Charsets.UTF_8)
                     val headers = generateSequence { input.readLine() }.takeWhile { line -> line.isNotEmpty() }.toList()
+                    val path = headers.first().split(' ')[1]
+                    paths += path
                     val length = headers.firstOrNull { line -> line.startsWith("Content-Length:", ignoreCase = true) }?.substringAfter(':')?.trim()?.toInt() ?: 0
                     val body = CharArray(length).also { chars -> var read = 0; while (read < length) read += input.read(chars, read, length - read) }
                     val authorization = headers.firstOrNull { line -> line.startsWith("Authorization:", ignoreCase = true) }?.substringAfter(':')?.trim()
-                    seen += authorization to JSONObject(String(body))
+                    seen += authorization to JSONObject(String(body).ifBlank { "{}" })
                     val (status, answer) = if (authorization != "Bearer right") {
                         "401 Unauthorized" to """{"error":"unauthorized"}"""
+                    } else if (path == "/v1/forget") {
+                        "204 No Content" to ""
+                    } else if (path == "/v1/stats") {
+                        "200 OK" to """{"days":7,"memory":3,"model":1}"""
                     } else {
                         "200 OK" to """{"paragraphs":[{"issues":[{"start":16,"end":22,"original":"amanha","suggestion":"amanhã","kind":"spelling","reason":"Leva til."}]},{"issues":[]}]}"""
                     }
@@ -53,6 +60,18 @@ class CheckClientTest {
         assertEquals("Bearer right", seen.single().first)
         assertEquals("pt-BR", seen.single().second.getString("locale"))
         assertEquals(2, seen.single().second.getJSONArray("paragraphs").length())
+    }
+
+    @Test
+    fun tellsTheServerToForgetASentenceAndReadsWhatItAnsweredFromMemory() {
+        val client = CheckClient(address, "right")
+        assertEquals(true, client.forget("Eu vou amanha.", "pt-BR", "amanha"))
+        assertEquals("/v1/forget", paths.last())
+        assertEquals("Eu vou amanha.", seen.last().second.getString("paragraph"))
+        assertEquals("amanha", seen.last().second.getString("original"))
+        assertEquals(Answers(memory = 3, model = 1), client.answers())
+        assertEquals(null, CheckClient(address, "wrong").answers())
+        assertEquals(false, CheckClient("http://127.0.0.1:1", "right").forget("x", "pt-BR", "x"))
     }
 
     @Test

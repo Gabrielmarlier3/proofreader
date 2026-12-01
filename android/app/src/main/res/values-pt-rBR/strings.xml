@@ -70,6 +70,7 @@
     <string name="health_answered_ok">A última correção deu certo, %1$s.</string>
     <string name="health_answered_failed">A última correção falhou, %1$s: %2$s</string>
     <string name="health_vpn_on">A VPN estava ligada nessa correção.</string>
+    <string name="health_memory">%1$d%% das frases da última semana vieram da memória do servidor, sem IA (%2$d de %3$d).</string>
     <string name="health_vpn_off">A VPN estava desligada nessa correção.</string>
     <string name="background_title">Segundo plano</string>
     <string name="background_on">O Proofreader pode rodar em segundo plano, então corrige enquanto você escreve em outros apps.</string>

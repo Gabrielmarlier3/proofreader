@@ -16,6 +16,11 @@ class Checks(private val limit: Int = 2000) {
     fun keys(): List<String> = entries.keys.toList()
 
     @Synchronized
+    fun remove(sentence: String) {
+        entries.remove(sentence)
+    }
+
+    @Synchronized
     fun set(sentence: String, issues: List<Issue>) {
         entries[sentence] = issues
     }

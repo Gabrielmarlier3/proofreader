@@ -8,6 +8,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.UnknownHostException
 
+data class Answers(val memory: Int, val model: Int)
+
 sealed interface CheckResult {
     data class Ok(val sentences: List<List<Issue>>) : CheckResult
 
@@ -60,6 +62,51 @@ class CheckClient(
     private val connectTimeout: Int = 4_000,
     private val readTimeout: Int = 40_000,
 ) {
+    // Tells the server to forget a sentence whose fix the person turned down; false when the server could not be told.
+    fun forget(sentence: String, locale: String, original: String): Boolean {
+        val body = JSONObject().put("paragraph", sentence).put("locale", locale).put("original", original).toString()
+        return send("POST", "/v1/forget", body)?.first == 204
+    }
+
+    // How many sentences of the last week the server answered from memory and by claude, or null when it does not say.
+    fun answers(): Answers? {
+        val (status, body) = send("GET", "/v1/stats", null) ?: return null
+        if (status != 200) return null
+        return try {
+            val data = JSONObject(body)
+            Answers(data.getInt("memory"), data.getInt("model"))
+        } catch (_: JSONException) {
+            null
+        }
+    }
+
+    private fun send(method: String, path: String, body: String?): Pair<Int, String>? {
+        val connection = try {
+            URL(URL(serverUrl), path).openConnection() as HttpURLConnection
+        } catch (_: IOException) {
+            return null
+        }
+        return try {
+            connection.requestMethod = method
+            connection.connectTimeout = connectTimeout
+            connection.readTimeout = connectTimeout
+            connection.useCaches = false
+            connection.setRequestProperty("Authorization", "Bearer $accessKey")
+            if (body != null) {
+                connection.doOutput = true
+                connection.setRequestProperty("Content-Type", "application/json")
+                connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            status to (stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: "")
+        } catch (_: IOException) {
+            null
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     fun check(sentences: List<String>, locale: String): CheckResult {
         val connection = try {
             URL(URL(serverUrl), "/v1/check").openConnection() as HttpURLConnection

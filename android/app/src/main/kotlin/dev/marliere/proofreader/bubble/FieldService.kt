@@ -26,6 +26,7 @@ import dev.marliere.proofreader.check.apart
 import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.applyOne
 import dev.marliere.proofreader.check.keepOpen
+import dev.marliere.proofreader.check.splitSentences
 import dev.marliere.proofreader.kindColor
 import dev.marliere.proofreader.ui.Dark
 import dev.marliere.proofreader.ui.Light
@@ -354,6 +355,9 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun ignore() {
         val issue = model.issues.getOrNull(model.index) ?: return
         ignored += key(issue)
+        splitSentences(text).firstOrNull { issue.start >= it.start && issue.end <= it.start + it.text.length }?.let {
+            Proofreader.forget(this, it.text, issue.original)
+        }
         moveOn(issue.end)
     }
 

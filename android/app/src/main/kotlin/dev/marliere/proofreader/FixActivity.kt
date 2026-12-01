@@ -52,6 +52,7 @@ import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
 import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.around
+import dev.marliere.proofreader.check.splitSentences
 import dev.marliere.proofreader.ui.Dot
 import dev.marliere.proofreader.ui.Glyph
 import dev.marliere.proofreader.ui.GlyphButton
@@ -130,6 +131,12 @@ class FixActivity : ComponentActivity() {
 
     private fun choose(row: Row, choice: Choice) {
         row.choice = choice
+        if (choice == Choice.IGNORED) {
+            val issue = row.issue
+            splitSentences(text).firstOrNull { issue.start >= it.start && issue.end <= it.start + it.text.length }?.let {
+                Proofreader.forget(this, it.text, issue.original)
+            }
+        }
         if (rows.none { it.choice == Choice.PENDING }) finishWith(applied())
     }
 

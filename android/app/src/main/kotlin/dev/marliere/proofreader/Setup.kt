@@ -32,6 +32,14 @@ object Proofreader {
         return shared ?: synchronized(this) { shared ?: Shared({ sentences -> fetch(app, sentences) }).also { shared = it } }
     }
 
+    // Forgets, here and on the server, a sentence whose fix the person turned down, so the next check asks claude again.
+    fun forget(context: Context, sentence: String, original: String) {
+        shared(context).checks.remove(sentence)
+        val setup = Setup(context)
+        if (!setup.ready) return
+        kotlin.concurrent.thread { CheckClient(setup.serverUrl, setup.accessKey).forget(sentence, reasonLocale(), original) }
+    }
+
     // The language the reasons are written in: Portuguese on a Portuguese phone, English otherwise.
     fun reasonLocale(): String = if (Locale.getDefault().language == "pt") "pt-BR" else "en"
 

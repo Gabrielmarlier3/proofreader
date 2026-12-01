@@ -72,6 +72,7 @@
     <string name="health_answered_ok">The last check worked, %1$s.</string>
     <string name="health_answered_failed">The last check failed, %1$s: %2$s</string>
     <string name="health_vpn_on">The VPN was on at that check.</string>
+    <string name="health_memory">%1$d%% of last week\'s sentences came from the server\'s memory, without AI (%2$d of %3$d).</string>
     <string name="health_vpn_off">The VPN was off at that check.</string>
     <string name="background_title">Background</string>
     <string name="background_on">Proofreader may run in the background, so it can check while you write in other apps.</string>

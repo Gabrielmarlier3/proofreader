@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import dev.marliere.proofreader.check.Answers
 import dev.marliere.proofreader.check.CheckClient
 import dev.marliere.proofreader.check.CheckResult
 import dev.marliere.proofreader.ui.Glyph
@@ -83,6 +84,7 @@ class SettingsActivity : ComponentActivity() {
     private var health by mutableStateOf(HealthState(null, null, null, null))
     private var unrestricted by mutableStateOf(false)
     private var bubbleOn by mutableStateOf(false)
+    private var answers by mutableStateOf<Answers?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +94,7 @@ class SettingsActivity : ComponentActivity() {
                 active = isActive()
                 health = Health(this).state()
                 unrestricted = getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
+                loadAnswers()
                 bubbleOn = getSystemService(AccessibilityManager::class.java)
                     ?.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
                     ?.any { it.resolveInfo.serviceInfo.packageName == packageName } == true
@@ -281,6 +284,15 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    private fun loadAnswers() {
+        val setup = Setup(this)
+        if (!setup.ready) return
+        thread {
+            val got = CheckClient(setup.serverUrl, setup.accessKey).answers()
+            runOnUiThread { answers = got }
+        }
+    }
+
     // How long ago something happened, to go in the middle of a sentence.
     private fun ago(at: Long): String {
         val now = System.currentTimeMillis()
@@ -305,6 +317,10 @@ class SettingsActivity : ComponentActivity() {
                 true -> Line(palette, good = true, stringResource(R.string.health_vpn_on))
                 false -> Line(palette, good = false, stringResource(R.string.health_vpn_off))
                 null -> {}
+            }
+            answers?.takeIf { it.memory + it.model > 0 }?.let { week ->
+                val total = week.memory + week.model
+                Line(palette, good = true, stringResource(R.string.health_memory, week.memory * 100 / total, week.memory, total))
             }
         }
     }
