@@ -129,7 +129,8 @@ A phone cannot run Claude Code, so the app in `android/` checks through a server
   - In apps that ask Android for one, such as Chrome and most text fields, errors are underlined and the fix is one tap away;
   - a sentence is underlined once you start the next one, because Android sends nothing after the last word;
   - apps with an editor of their own, such as Samsung Notes, do not ask.
-- **The bubble:** next to the field you type in, in any app, a bubble shows how many errors there are, as the extension's does in the browser.
+- **The bubble:** next to the field you type in, in any app, a bubble shows how many errors there are, and the errors are underlined, as the extension does in the browser.
+  - The underlines come from the bubble's own check of each whole sentence, and a sentence is checked again whenever it changes. The system spell checker cannot do that alone: Android does not ask it again when a word in the middle of a sentence is replaced. Where the bubble draws, the system spell checker steps aside, so underlines are not doubled.
   - Tapping it opens a panel with one error at a time, selected in the field: *Apply* fixes it and moves to the next, *Ignore* skips it, and *Fix all* takes care of the rest.
   - It is an accessibility service, turned on in Android's accessibility settings. It reads only the field being typed in, never a password, and keeps no text. It shares the spell checker's memory, so it asks the server nothing for sentences already checked.
   - A fix replaces the field's text, so the field's own undo forgets what came before it.
