@@ -1,6 +1,6 @@
 import { Checks } from "./cache";
 import { nativeRequest, type NativeReply } from "./native";
-import { postCheck } from "./shared/api";
+import { postCheck, postForget } from "./shared/api";
 import { connectionOf, loadSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
 
@@ -67,6 +67,19 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
   return report({ ok: true, paragraphs: paragraphs.map((p) => checks.get(key(p)) ?? []) });
 }
 
+// Forgets a paragraph whose fix the person turned down, here and where it was checked, so the next check asks claude again.
+async function forget(paragraph: string, original: string): Promise<void> {
+  const locale = reasonLocale();
+  await checks.ready();
+  checks.delete(`${locale}\u0000${paragraph}`);
+  const settings = await loadSettings();
+  if (connectionOf(settings) === "server") {
+    if (settings.serverUrl && settings.accessKey) await postForget(settings.serverUrl, settings.accessKey, paragraph, locale, original);
+    return;
+  }
+  await nativeRequest({ type: "forget", paragraphs: [paragraph], locale, original });
+}
+
 async function showCount(tabId: number, frameId: number, count: number): Promise<void> {
   const frames = counts.get(tabId) ?? new Map<number, number>();
   frames.set(frameId, count);
@@ -98,6 +111,9 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
   }
   if (message.type === "abort") {
     controllers.get(message.requestId)?.abort();
+  }
+  if (message.type === "forget") {
+    void forget(message.paragraph, message.original).catch(() => undefined);
   }
   if (message.type === "helper-status") {
     void nativeRequest({ type: "status" }).then(sendResponse);

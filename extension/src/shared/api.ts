@@ -17,6 +17,18 @@ export function interpret(status: number, body: unknown): CheckResponse {
   return { ok: false, error: "check_failed" };
 }
 
+// Tells the server to forget what it remembers for a paragraph whose fix the person turned down; a failure is of no consequence.
+export async function postForget(serverUrl: string, accessKey: string, paragraph: string, locale: string, original: string): Promise<void> {
+  await fetch(new URL("/v1/forget", serverUrl), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessKey}` },
+    body: JSON.stringify({ paragraph, locale, original }),
+    signal: AbortSignal.timeout(timeoutMs),
+    credentials: "omit",
+    cache: "no-store",
+  }).catch(() => undefined);
+}
+
 // Sends the paragraphs to the server, telling an abandoned request apart from an unreachable server.
 export async function postCheck(serverUrl: string, accessKey: string, paragraphs: string[], locale: string, signal: AbortSignal): Promise<CheckResponse> {
   let response: Response;

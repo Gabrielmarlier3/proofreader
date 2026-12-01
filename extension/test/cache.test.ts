@@ -21,6 +21,19 @@ describe("Checks", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
+  it("forgets a paragraph, here and in what a new service worker reads", async () => {
+    const area = memoryArea();
+    const first = new Checks(area);
+    await first.ready();
+    first.set("pt-BR\u0000Eu vou amanha.", found);
+    first.delete("pt-BR\u0000Eu vou amanha.");
+    expect(first.has("pt-BR\u0000Eu vou amanha.")).toBe(false);
+    await vi.advanceTimersByTimeAsync(600);
+    const second = new Checks(area);
+    await second.ready();
+    expect(second.has("pt-BR\u0000Eu vou amanha.")).toBe(false);
+  });
+
   it("comes back in a new service worker with what the last one checked", async () => {
     const area = memoryArea();
     const first = new Checks(area);

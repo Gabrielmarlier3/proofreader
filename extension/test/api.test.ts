@@ -1,5 +1,5 @@
-import { describe as group, expect, it } from "vitest";
-import { interpret } from "../src/shared/api";
+import { describe as group, expect, it, vi } from "vitest";
+import { interpret, postForget } from "../src/shared/api";
 import { describe, siteEnabled } from "../src/shared/settings";
 
 group("interpret", () => {
@@ -34,3 +34,18 @@ group("settings", () => {
     expect(describe({ error: "subscription_limit", resetsAt: "2026-11-30T15:00:00Z" })).toMatch(/Volta às \d{2}:\d{2}\.$/);
   });
 });
+
+group("postForget", () => {
+  it("tells the server which paragraph and fix the person turned down, and shrugs off a failure", async () => {
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
+      calls.push([String(url), init]);
+      throw new Error("offline");
+    });
+    await postForget("https://server:8443", "k".repeat(40), "Eu vou amanha.", "pt-BR", "amanha");
+    vi.unstubAllGlobals();
+    expect(calls[0]?.[0]).toBe("https://server:8443/v1/forget");
+    expect(JSON.parse(String(calls[0]?.[1].body))).toEqual({ paragraph: "Eu vou amanha.", locale: "pt-BR", original: "amanha" });
+  });
+});
+

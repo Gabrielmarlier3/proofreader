@@ -37,6 +37,10 @@ export class Checks {
     return this.entries.get(key);
   }
 
+  delete(key: string): void {
+    if (this.entries.delete(key)) this.save();
+  }
+
   set(key: string, issues: Issue[]): void {
     this.entries.delete(key);
     this.entries.set(key, issues);

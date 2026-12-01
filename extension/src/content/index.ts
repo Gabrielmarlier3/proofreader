@@ -317,6 +317,7 @@ function ignore(issues: Located[]): Undo {
   const state = active;
   const keys = issues.map((i) => i.key).filter((key) => state && !state.ignored.has(key));
   for (const key of keys) state?.ignored.add(key);
+  for (const issue of issues) void send({ type: "forget", paragraph: issue.line, original: issue.original });
   requestRender();
   return () => {
     for (const key of keys) state?.ignored.delete(key);
@@ -327,6 +328,7 @@ function ignore(issues: Located[]): Undo {
 async function ignoreAlways(issue: Located): Promise<Undo | null> {
   const word = wordOf(issue);
   if (!word) return null;
+  void send({ type: "forget", paragraph: issue.line, original: issue.original });
   const known = ((await chrome.storage.local.get("dictionary")).dictionary as string[] | undefined) ?? [];
   if (known.some((w) => dictionaryKey(w) === dictionaryKey(word))) return null;
   await chrome.storage.local.set({ dictionary: [...known, word] });

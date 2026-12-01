@@ -40,6 +40,7 @@ export type CheckResponse = { ok: true; paragraphs: Issue[][] } | { ok: false; e
 export type Message =
   | { type: "check"; requestId: string; paragraphs: string[] }
   | { type: "abort"; requestId: string }
+  | { type: "forget"; paragraph: string; original: string }
   | { type: "count"; count: number }
   | { type: "ping" }
   | { type: "helper-status" }
