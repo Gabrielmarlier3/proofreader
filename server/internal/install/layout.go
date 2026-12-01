@@ -23,6 +23,7 @@ type Layout struct {
 	Config        string
 	Log           string
 	Work          string
+	Memory        string
 }
 
 // Config is what install records for the native host to start claude.

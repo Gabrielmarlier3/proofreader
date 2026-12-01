@@ -24,5 +24,6 @@ func DefaultLayout() (Layout, error) {
 		Config: filepath.Join(dir, "config.json"),
 		Log:    filepath.Join(dir, "host.log"),
 		Work:   filepath.Join(dir, "work"),
+		Memory: filepath.Join(dir, "memory.db"),
 	}, nil
 }

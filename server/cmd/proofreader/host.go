@@ -11,6 +11,7 @@ import (
 	"proofreader/internal/agent"
 	"proofreader/internal/host"
 	"proofreader/internal/install"
+	"proofreader/internal/memory"
 	"proofreader/internal/runner"
 	"proofreader/internal/safe"
 )
@@ -65,6 +66,15 @@ func runHost(origin string) (err error) {
 	if err := os.MkdirAll(layout.Work, 0o700); err != nil {
 		return fmt.Errorf("host: create the working directory of claude: %w", err)
 	}
+	var remembered *memory.Store
+	if err := os.MkdirAll(filepath.Dir(layout.Memory), 0o700); err == nil {
+		if remembered, err = memory.Open(layout.Memory, time.Now); err != nil {
+			slog.Error("the native host runs without memory", "error", err)
+			remembered = nil
+		} else {
+			defer remembered.Close()
+		}
+	}
 	pipeline := runner.New(runner.Options{
 		Binary:        cfg.Claude,
 		Model:         "haiku",
@@ -72,6 +82,7 @@ func runHost(origin string) (err error) {
 		Env:           agent.SessionEnv(os.Environ(), cfg.ConfigDir),
 		ChecksPerHour: hostChecksPerHour,
 		Warm:          hostWarmProcesses,
+		Memory:        remembered,
 	})
 	h.Service = pipeline.Service
 	ctx, cancel := context.WithCancel(context.Background())

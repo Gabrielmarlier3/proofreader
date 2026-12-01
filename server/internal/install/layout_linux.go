@@ -32,5 +32,6 @@ func LinuxLayout(home, configHome, stateHome string) Layout {
 		Config:        filepath.Join(configHome, "proofreader", "config.json"),
 		Log:           filepath.Join(state, "host.log"),
 		Work:          filepath.Join(state, "work"),
+		Memory:        filepath.Join(state, "memory.db"),
 	}
 }

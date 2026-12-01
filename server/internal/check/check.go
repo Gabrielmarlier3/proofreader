@@ -14,6 +14,7 @@ import (
 	"unicode/utf16"
 
 	"proofreader/internal/agent"
+	"proofreader/internal/memory"
 )
 
 var (
@@ -48,30 +49,69 @@ type Service struct {
 	Checker       Checker
 	ChecksPerHour int
 	Now           func() time.Time
+	Memory        *memory.Store
+	Version       string
+	Later         func(func())
 
 	mu      sync.Mutex
 	checked []time.Time
 	blocked bool
+	swept   time.Time
 }
 
 type output struct {
 	Paragraphs []struct {
-		Index int `json:"index"`
-		Edits []struct {
-			Original   string `json:"original"`
-			Suggestion string `json:"suggestion"`
-			Kind       string `json:"kind"`
-			Reason     string `json:"reason"`
-		} `json:"edits"`
+		Index int           `json:"index"`
+		Edits []memory.Edit `json:"edits"`
 	} `json:"paragraphs"`
 }
 
-// Check finds the errors of each paragraph, in the order given, with reasons in the language of locale.
+// Check finds the errors of each paragraph, in the order given, with reasons in the language of locale: from memory when it knows the sentence, from claude otherwise.
 func (s *Service) Check(ctx context.Context, paragraphs []string, locale string) ([]Paragraph, error) {
 	language, ok := Languages[locale]
 	if !ok {
 		return nil, fmt.Errorf("check: no reason language for locale %q", locale)
 	}
+	result := make([]Paragraph, len(paragraphs))
+	var ask []string
+	var at []int
+	var recheck []string
+	for i, p := range paragraphs {
+		edits, confirmed, again, found := s.recall(locale, p)
+		if !found {
+			ask = append(ask, p)
+			at = append(at, i)
+			continue
+		}
+		result[i] = Paragraph{Issues: place(p, edits)}
+		if !confirmed {
+			recheck = append(recheck, again)
+		}
+	}
+	s.count(len(paragraphs)-len(ask), len(ask))
+	if len(ask) > 0 {
+		answers, err := s.ask(ctx, language, ask)
+		if err != nil {
+			return nil, err
+		}
+		for k, i := range at {
+			result[i] = Paragraph{Issues: place(ask[k], answers[k])}
+			s.learn(locale, ask[k], answers[k])
+		}
+	}
+	if len(recheck) > 0 {
+		later := s.Later
+		if later == nil {
+			later = func(f func()) { go f() }
+		}
+		later(func() { s.confirm(locale, language, recheck) })
+	}
+	s.sweep()
+	return result, nil
+}
+
+// ask sends the paragraphs to claude and returns the edits it found in each one.
+func (s *Service) ask(ctx context.Context, language string, paragraphs []string) ([][]memory.Edit, error) {
 	if err := s.admit(); err != nil {
 		return nil, err
 	}
@@ -89,7 +129,7 @@ func (s *Service) Check(ctx context.Context, paragraphs []string, locale string)
 	if err != nil {
 		return nil, err
 	}
-	return Locate(paragraphs, raw)
+	return editsOf(len(paragraphs), raw)
 }
 
 // The user message for claude: JSON with a space after every separator, a shape in which the model misses fewer errors than compact JSON.
@@ -142,44 +182,75 @@ func (s *Service) admit() error {
 
 // Locate keeps the edits whose excerpt is really in the paragraph and places each one without overlaps.
 func Locate(paragraphs []string, raw json.RawMessage) ([]Paragraph, error) {
+	edits, err := editsOf(len(paragraphs), raw)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]Paragraph, len(paragraphs))
+	for i, text := range paragraphs {
+		result[i] = Paragraph{Issues: place(text, edits[i])}
+	}
+	return result, nil
+}
+
+// editsOf reads the structured output of claude as the edits of each paragraph, in order.
+func editsOf(count int, raw json.RawMessage) ([][]memory.Edit, error) {
 	var out output
 	if err := json.Unmarshal(raw, &out); err != nil {
 		return nil, fmt.Errorf("check: structured output does not match the schema: %w", err)
 	}
-	result := make([]Paragraph, len(paragraphs))
-	spans := make([][][2]int, len(paragraphs))
-	for i := range result {
-		result[i].Issues = []Issue{}
+	edits := make([][]memory.Edit, count)
+	for i := range edits {
+		edits[i] = []memory.Edit{}
 	}
 	for _, entry := range out.Paragraphs {
-		if entry.Index < 0 || entry.Index >= len(paragraphs) {
+		if entry.Index < 0 || entry.Index >= count {
 			continue
 		}
-		text := paragraphs[entry.Index]
 		for _, edit := range entry.Edits {
 			if edit.Original == "" || edit.Original == edit.Suggestion || !kinds[edit.Kind] {
 				continue
 			}
-			start, ok := firstFree(text, edit.Original, spans[entry.Index])
-			if !ok {
-				continue
-			}
-			end := start + len(edit.Original)
-			spans[entry.Index] = append(spans[entry.Index], [2]int{start, end})
-			result[entry.Index].Issues = append(result[entry.Index].Issues, Issue{
-				Start:      units(text[:start]),
-				End:        units(text[:end]),
-				Original:   edit.Original,
-				Suggestion: edit.Suggestion,
-				Kind:       edit.Kind,
-				Reason:     strings.TrimSpace(edit.Reason),
-			})
+			edit.Reason = strings.TrimSpace(edit.Reason)
+			edits[entry.Index] = append(edits[entry.Index], edit)
 		}
 	}
-	for i := range result {
-		sort.Slice(result[i].Issues, func(a, b int) bool { return result[i].Issues[a].Start < result[i].Issues[b].Start })
+	return edits, nil
+}
+
+// place finds each edit's excerpt in the text, without overlaps, and returns the issues in the order of the text.
+func place(text string, edits []memory.Edit) []Issue {
+	issues := []Issue{}
+	var spans [][2]int
+	for _, edit := range edits {
+		start, ok := firstFree(text, edit.Original, spans)
+		if !ok {
+			continue
+		}
+		end := start + len(edit.Original)
+		spans = append(spans, [2]int{start, end})
+		issues = append(issues, Issue{
+			Start:      units(text[:start]),
+			End:        units(text[:end]),
+			Original:   edit.Original,
+			Suggestion: edit.Suggestion,
+			Kind:       edit.Kind,
+			Reason:     edit.Reason,
+		})
 	}
-	return result, nil
+	sort.Slice(issues, func(a, b int) bool { return issues[a].Start < issues[b].Start })
+	return issues
+}
+
+// spansOf returns, as byte offsets, where the edits' excerpts sit in the text, placed as place does.
+func spansOf(text string, edits []memory.Edit) [][2]int {
+	var spans [][2]int
+	for _, edit := range edits {
+		if start, ok := firstFree(text, edit.Original, spans); ok {
+			spans = append(spans, [2]int{start, start + len(edit.Original)})
+		}
+	}
+	return spans
 }
 
 func firstFree(text, excerpt string, taken [][2]int) (int, bool) {

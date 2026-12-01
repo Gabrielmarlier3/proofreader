@@ -36,13 +36,18 @@
                 "reason": {
                   "type": "string",
                   "description": "One sentence of at most 15 words, written in the language named by reason_language in the input, whatever the language of the paragraph."
+                },
+                "always": {
+                  "type": "boolean",
+                  "description": "True only for a single word that does not exist in Portuguese or English, with one possible correction in any sentence. False for words that exist, grammar, punctuation and anything that depends on the sentence."
                 }
               },
               "required": [
                 "original",
                 "suggestion",
                 "kind",
-                "reason"
+                "reason",
+                "always"
               ],
               "additionalProperties": false
             }

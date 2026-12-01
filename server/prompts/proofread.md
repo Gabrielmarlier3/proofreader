@@ -23,6 +23,7 @@ Answer only through the structured output. Give one entry per paragraph, in the 
 - `suggestion`: the text that replaces `original`;
 - `kind`: `spelling`, `grammar` or `punctuation`;
 - `reason`: one sentence of at most 15 words stating the rule, written in the language named by `reason_language`, whatever the language of the paragraph.
+- `always`: `true` only when `original` is a single word that does not exist in Portuguese or in English and has one possible correction whatever the sentence around it, such as "amanha" → "amanhã", "ninguem" → "ninguém" or "voce" → "você". `false` for a word that exists, even when it is wrong here ("mais" for "mas", "esta" for "está", "la" for "lá", "por que" for "porque"), for agreement, regency, verb forms and punctuation, and for any fix that depends on the sentence.
 
 Never return an edit whose suggestion equals its original. A paragraph without errors gets an empty list of edits.
 

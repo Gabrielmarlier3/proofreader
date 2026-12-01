@@ -15,6 +15,7 @@ type Config struct {
 	ClaudeHome      string
 	ChecksPerHour   int
 	WarmProcesses   int
+	DataDir         string
 }
 
 // Load reads the configuration from the environment and fails on a missing or invalid key.
@@ -50,5 +51,6 @@ func Load() (Config, error) {
 		return Config{}, fmt.Errorf("config: WARM_PROCESSES must be a number from 0 to 4")
 	}
 	cfg.WarmProcesses = warm
+	cfg.DataDir = os.Getenv("DATA_DIR")
 	return cfg, nil
 }

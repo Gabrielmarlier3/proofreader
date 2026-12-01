@@ -15,6 +15,7 @@ import (
 
 	"proofreader/internal/agent"
 	"proofreader/internal/config"
+	"proofreader/internal/memory"
 	"proofreader/internal/runner"
 	"proofreader/internal/safe"
 	"proofreader/internal/web"
@@ -75,6 +76,18 @@ func serve() (err error) {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
+	var remembered *memory.Store
+	if cfg.DataDir != "" {
+		if err := os.MkdirAll(cfg.DataDir, 0o700); err != nil {
+			return fmt.Errorf("main: create the data directory: %w", err)
+		}
+		remembered, err = memory.Open(filepath.Join(cfg.DataDir, "memory.db"), time.Now)
+		if err != nil {
+			return err
+		}
+		defer remembered.Close()
+	}
+
 	pipeline := runner.New(runner.Options{
 		Binary: cfg.ClaudeBinary,
 		Model:  cfg.ClaudeModel,
@@ -88,6 +101,7 @@ func serve() (err error) {
 		}, agent.Quiet...),
 		ChecksPerHour: cfg.ChecksPerHour,
 		Warm:          cfg.WarmProcesses,
+		Memory:        remembered,
 	})
 	server := &web.Server{
 		AccessKey:    accessKey,
@@ -117,7 +131,7 @@ func serve() (err error) {
 		defer close(poolStopped)
 		pipeline.Run(poolCtx)
 	})
-	slog.Info("proofreader is ready", "port", cfg.Port, "model", cfg.ClaudeModel, "warm_processes", cfg.WarmProcesses)
+	slog.Info("proofreader is ready", "port", cfg.Port, "model", cfg.ClaudeModel, "warm_processes", cfg.WarmProcesses, "memory", remembered != nil)
 
 	select {
 	case err := <-serverStopped:

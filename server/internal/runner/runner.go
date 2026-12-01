@@ -8,6 +8,7 @@ import (
 	"proofreader"
 	"proofreader/internal/agent"
 	"proofreader/internal/check"
+	"proofreader/internal/memory"
 	"proofreader/internal/pool"
 )
 
@@ -24,6 +25,7 @@ type Options struct {
 	Env           []string
 	ChecksPerHour int
 	Warm          int
+	Memory        *memory.Store
 }
 
 type Runner struct {
@@ -56,8 +58,14 @@ func New(o Options) *Runner {
 		Now:        time.Now,
 	}
 	return &Runner{
-		Service: &check.Service{Checker: processes, ChecksPerHour: o.ChecksPerHour, Now: time.Now},
-		pool:    processes,
+		Service: &check.Service{
+			Checker:       processes,
+			ChecksPerHour: o.ChecksPerHour,
+			Now:           time.Now,
+			Memory:        o.Memory,
+			Version:       check.Version(o.Model, proofreader.SystemPrompt, proofreader.EditsSchema),
+		},
+		pool: processes,
 	}
 }
 
