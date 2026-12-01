@@ -64,4 +64,38 @@ class SpotsTest {
         val spot = panelSpot(Box(0, 100, 720, 880), top = 60, floor = 900, screenHeight = 1520, gap = 16, least = 300)
         assertEquals(PanelSpot(above = true, offset = 1520 - 900 + 16, maxHeight = 900 - 60 - 32), spot)
     }
+
+    @Test
+    fun joinsTheCharactersOfAnIssueIntoOneStrokePerLine() {
+        val line1 = listOf(Stroke(100f, 50f, 110f, 70f), Stroke(110f, 50f, 120f, 70f), null, Stroke(120f, 52f, 130f, 70f))
+        val line2 = listOf(Stroke(10f, 80f, 20f, 100f), Stroke(20f, 80f, 30f, 100f))
+        val field = Box(0, 40, 720, 400)
+        assertEquals(listOf(Stroke(100f, 50f, 130f, 70f), Stroke(10f, 80f, 30f, 100f)), strokes(line1 + line2, field))
+        assertEquals(emptyList<Stroke>(), strokes(listOf(null, Stroke(5f, 5f, 5f, 9f)), field))
+    }
+
+    @Test
+    fun takesABoxAsBigAsTheFieldAsNoPositionYet() {
+        val field = Box(16, 182, 716, 434)
+        assertEquals(emptyList<Stroke>(), strokes(listOf(Stroke(16f, 182f, 716f, 434f), Stroke(100f, 190f, 110f, 215f)), field))
+    }
+
+    @Test
+    fun keepsOnlyThePartOfAStrokeInsideTheFieldAndAboveTheKeyboard() {
+        val field = Box(40, 100, 680, 300)
+        assertEquals(Stroke(40f, 120f, 90f, 140f), clip(Stroke(20f, 120f, 90f, 140f), field, floor = 900))
+        assertEquals(null, clip(Stroke(60f, 80f, 90f, 99f), field, floor = 900))
+        assertEquals(null, clip(Stroke(60f, 280f, 90f, 310f), field, floor = 900))
+        assertEquals(null, clip(Stroke(60f, 200f, 90f, 220f), field, floor = 210))
+    }
+
+    @Test
+    fun waitsBrieflyOnlyRightAfterASentenceEndsAtTheCursor() {
+        val text = "A gente voltou cedo."
+        assertEquals(250L, pauseFor(text, text.length, 250, 1200))
+        assertEquals(250L, pauseFor("$text ", text.length + 1, 250, 1200))
+        assertEquals(1200L, pauseFor(text, 14, 250, 1200))
+        assertEquals(1200L, pauseFor("A gente voltou", 14, 250, 1200))
+        assertEquals(250L, pauseFor(text, null, 250, 1200))
+    }
 }

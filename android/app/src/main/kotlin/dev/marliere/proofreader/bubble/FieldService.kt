@@ -2,8 +2,10 @@ package dev.marliere.proofreader.bubble
 
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Point
 import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -12,6 +14,8 @@ import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import androidx.compose.ui.graphics.toArgb
+import dev.marliere.proofreader.BuildConfig
 import dev.marliere.proofreader.Proofreader
 import dev.marliere.proofreader.SettingsActivity
 import dev.marliere.proofreader.Setup
@@ -22,13 +26,26 @@ import dev.marliere.proofreader.check.apart
 import dev.marliere.proofreader.check.applyIssues
 import dev.marliere.proofreader.check.applyOne
 import dev.marliere.proofreader.check.keepOpen
+import dev.marliere.proofreader.kindColor
+import dev.marliere.proofreader.ui.Dark
+import dev.marliere.proofreader.ui.Light
 import java.util.concurrent.Executors
 
 private const val SETTLE = 120L
 private const val SENTENCE_PAUSE = 250L
 private const val TYPING_PAUSE = 1_200L
 private const val ECHO = 1_000L
-private val sentenceEnd = Regex("[.!?…][\"'”’)\\]»]*\\s*$")
+private const val REDRAW_AFTER = 250L
+private const val REDRAWS = 4
+
+// Whether the bubble underlines fields, and the text of a field it cannot draw in, for the system spell checker to know where to step aside.
+object Underlined {
+    @Volatile
+    var running = false
+
+    @Volatile
+    var blind: String? = null
+}
 
 // The bubble: watches the field being typed in, in any app, and walks through the errors the server finds in it as they arrive.
 class FieldService : AccessibilityService(), BubbleActions {
@@ -45,9 +62,13 @@ class FieldService : AccessibilityService(), BubbleActions {
     private var replaced: String? = null
     private var writtenAt = 0L
     private val ignored = mutableSetOf<String>()
+    private var scrolls = 0
+    private var drawn: String? = null
+    private var redraws = 0
 
     private val refresh = Runnable { refresh() }
     private val check = Runnable { check() }
+    private val redraw = Runnable { place() }
     private val landed = Runnable {
         show()
         place()
@@ -62,9 +83,11 @@ class FieldService : AccessibilityService(), BubbleActions {
         checker = Checker(shared)
         overlay = Overlay(this, model, this)
         shared.onChecked(arrived)
+        Underlined.running = true
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_SCROLLED) scrolls++
         main.removeCallbacks(refresh)
         main.postDelayed(refresh, SETTLE)
     }
@@ -72,6 +95,8 @@ class FieldService : AccessibilityService(), BubbleActions {
     override fun onInterrupt() {}
 
     override fun onDestroy() {
+        Underlined.running = false
+        Underlined.blind = null
         if (::shared.isInitialized) shared.offChecked(arrived)
         main.removeCallbacksAndMessages(null)
         overlay?.destroy()
@@ -83,7 +108,8 @@ class FieldService : AccessibilityService(), BubbleActions {
         if (overlay == null) return
         val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT)
         val facts = node?.let { FieldFacts(it.packageName?.toString().orEmpty(), it.isEditable, it.isPassword, it.isShowingHintText, it.text?.toString().orEmpty(), it.inputType) }
-        if (node == null || facts == null || !watches(facts, packageName)) return forget()
+        val own = if (BuildConfig.DEBUG) "" else packageName
+        if (node == null || facts == null || !watches(facts, own)) return forget()
         if (node != field) forget()
         field = node
         val echo = SystemClock.uptimeMillis() - writtenAt < ECHO && facts.text == replaced
@@ -91,6 +117,7 @@ class FieldService : AccessibilityService(), BubbleActions {
             text = facts.text
             changed()
         }
+        Underlined.blind = if (locates(node)) null else text
         place()
     }
 
@@ -99,7 +126,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         main.removeCallbacks(check)
         closePanel(collapse = false)
         show()
-        main.postDelayed(check, if (sentenceEnd.containsMatchIn(text)) SENTENCE_PAUSE else TYPING_PAUSE)
+        main.postDelayed(check, pauseFor(text, field?.textSelectionEnd?.takeIf { it >= 0 }, SENTENCE_PAUSE, TYPING_PAUSE))
     }
 
     // Asks the server for the sentences not known yet, nearest to the cursor first, without waiting for any answer.
@@ -152,8 +179,11 @@ class FieldService : AccessibilityService(), BubbleActions {
         model.badge = Badge.Hidden
         model.issues = emptyList()
         model.progress = null
+        drawn = null
+        Underlined.blind = null
         overlay?.hidePanel()
         overlay?.hideBubble()
+        overlay?.showLines(emptyList())
     }
 
     private fun place() {
@@ -163,6 +193,7 @@ class FieldService : AccessibilityService(), BubbleActions {
         val box = Box(bounds.left, bounds.top, bounds.right, bounds.bottom)
         val screen = screenSize()
         val floor = keyboardTop() ?: screen.y
+        drawLines(overlay, node, box, floor)
         if (panelOpen) {
             overlay.hideBubble()
             val spot = panelSpot(box, top = dp(32), floor = floor, screenHeight = screen.y, gap = dp(8), least = dp(280))
@@ -172,6 +203,44 @@ class FieldService : AccessibilityService(), BubbleActions {
             overlay.hidePanel()
             if (model.badge == Badge.Hidden) overlay.hideBubble() else overlay.showBubble(bubbleSpot(box, dp(BUBBLE_DP), screen.x, floor))
         }
+    }
+
+    // Underlines the errors where the field says its characters are, again only when the text, the errors or the field's place changed.
+    private fun drawLines(overlay: Overlay, node: AccessibilityNodeInfo, box: Box, floor: Int) {
+        val open = if (panelOpen) model.issues.getOrNull(model.index) else null
+        val key = "$text|${model.issues.hashCode()}|$box|$floor|$scrolls|$open|${model.text == text}"
+        if (key == drawn) return
+        if (key != drawn?.substringBefore('#')) redraws = 0
+        drawn = key
+        if (model.text != text || !locates(node)) return overlay.showLines(emptyList())
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val palette = if (night) Dark else Light
+        var missing = false
+        overlay.showLines(model.issues.flatMap { issue ->
+            val boxes = boxesOf(node, issue, box)
+            if (boxes.isEmpty()) missing = true
+            boxes.mapNotNull { clip(it, box, floor) }.map { Mark(it, kindColor(palette, issue.kind).toArgb(), issue == open) }
+        })
+        if (missing && redraws < REDRAWS) {
+            redraws++
+            drawn = "$key#$redraws"
+            main.removeCallbacks(redraw)
+            main.postDelayed(redraw, REDRAW_AFTER)
+        }
+    }
+
+    private fun locates(node: AccessibilityNodeInfo): Boolean =
+        node.availableExtraData?.contains(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY) == true
+
+    @Suppress("DEPRECATION")
+    private fun boxesOf(node: AccessibilityNodeInfo, issue: Issue, field: Box): List<Stroke> {
+        val arguments = Bundle().apply {
+            putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_START_INDEX, issue.start)
+            putInt(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_ARG_LENGTH, issue.end - issue.start)
+        }
+        if (!node.refreshWithExtraData(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY, arguments)) return emptyList()
+        val found = node.extras.getParcelableArray(AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY) ?: return emptyList()
+        return strokes(found.map { (it as? RectF)?.let { r -> Stroke(r.left, r.top, r.right, r.bottom) } }, field)
     }
 
     @Suppress("DEPRECATION")

@@ -75,7 +75,7 @@
     <string name="background_on">O Proofreader pode rodar em segundo plano, então corrige enquanto você escreve em outros apps.</string>
     <string name="background_off">O Android pode pôr o Proofreader para dormir ou deixá-lo sem internet enquanto você escreve em outros apps, e aí nada é sublinhado.</string>
     <string name="background_allow">Permitir em segundo plano</string>
-    <string name="bubble_service_description">Mostra uma bolinha ao lado do campo em que você digita, com quantos erros o Proofreader achou. Toque nela para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
+    <string name="bubble_service_description">Sublinha os erros que o Proofreader acha no campo em que você digita e mostra quantos há numa bolinha ao lado, conferindo de novo cada frase sempre que ela muda. Toque na bolinha para ver um por um ou corrigir todos de uma vez. Lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
     <string name="bubble_checking">Conferindo…</string>
     <string name="bubble_failed">A correção falhou. Toque para ver o motivo.</string>
     <string name="walk_position">%1$s · %2$d de %3$d</string>
@@ -86,12 +86,12 @@
     <string name="walk_next">Próximo erro</string>
     <string name="walk_refused">Este campo não aceitou a troca. Use o sublinhado ou o menu de texto.</string>
     <string name="bubble_title">Bolinha</string>
-    <string name="bubble_on">A bolinha está ligada: ela aparece ao lado do campo em que você digita, com quantos erros há.</string>
+    <string name="bubble_on">A bolinha está ligada: ela sublinha os erros do campo em que você digita e mostra quantos há ao lado dele.</string>
     <string name="bubble_off">A bolinha está desligada. Ligue o Proofreader em Acessibilidade, em Apps instalados ou Serviços instalados.</string>
     <string name="bubble_privacy">Ela lê só o campo em que você está digitando, nunca senhas, e não guarda nada.</string>
     <string name="bubble_restricted">Se a chave estiver cinza, abra as informações deste app, toque em ⋮ e em Permitir configurações restritas, e tente de novo.</string>
     <string name="bubble_open">Abrir Acessibilidade</string>
-    <string name="settings_how_bubble">A bolinha ao lado do campo mostra quantos erros há. Toque nela para ver um por vez: Aplicar pula para o próximo, e Corrigir todos resolve o resto.</string>
+    <string name="settings_how_bubble">A bolinha sublinha os erros e mostra quantos há ao lado do campo, conferindo de novo uma frase sempre que ela muda. Toque nela para ver um por vez: Aplicar pula para o próximo, e Corrigir todos resolve o resto.</string>
     <plurals name="bubble_count">
         <item quantity="one">%d erro. Toque para corrigir.</item>
         <item quantity="other">%d erros. Toque para corrigir.</item>

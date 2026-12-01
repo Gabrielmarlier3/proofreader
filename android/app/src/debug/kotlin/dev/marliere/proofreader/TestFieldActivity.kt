@@ -5,7 +5,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.EditText
 
-// A plain text field for trying the spell checker on a device, only in debug builds.
+// A plain text field for trying the spell checker and the bubble on a device, only in debug builds.
 class TestFieldActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

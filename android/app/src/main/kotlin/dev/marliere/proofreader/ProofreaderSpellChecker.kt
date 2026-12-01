@@ -5,6 +5,7 @@ import android.service.textservice.SpellCheckerService
 import android.view.textservice.SentenceSuggestionsInfo
 import android.view.textservice.SuggestionsInfo
 import android.view.textservice.TextInfo
+import dev.marliere.proofreader.bubble.Underlined
 import dev.marliere.proofreader.check.Checker
 import dev.marliere.proofreader.check.Issue
 import dev.marliere.proofreader.check.Kind
@@ -32,7 +33,8 @@ class ProofreaderSpellChecker : SpellCheckerService() {
             val supported = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) supportedAttributes else 0
             return Array(textInfos.size) { i ->
                 val info = textInfos[i]
-                suggestionsOf(info, if (ready) checker.issues(info.text, WAIT_FOR_SERVER) else emptyList(), supported)
+                val mine = ready && !stepsAside(info.text, Underlined.running, Underlined.blind)
+                suggestionsOf(info, if (mine) checker.issues(info.text, WAIT_FOR_SERVER) else emptyList(), supported)
             }
         }
     }
@@ -50,6 +52,13 @@ class ProofreaderSpellChecker : SpellCheckerService() {
         val look = lookOf(issue.kind, Build.VERSION.SDK_INT, supported)
         return if (issue.suggestion.isEmpty()) look else look or SuggestionsInfo.RESULT_ATTR_HAS_RECOMMENDED_SUGGESTIONS
     }
+}
+
+// Whether to leave a window to the bubble: it underlines every field it can draw in, so only one it cannot gets the system's underlines.
+fun stepsAside(window: String, bubble: Boolean, blind: String?): Boolean {
+    if (!bubble) return false
+    val head = window.trim().take(30)
+    return blind == null || head.isEmpty() || !blind.contains(head)
 }
 
 // How an issue is underlined: as grammar where the field tells grammar apart, as a typo elsewhere, since Chrome only takes typos.

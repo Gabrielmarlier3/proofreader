@@ -49,3 +49,38 @@ fun panelSpot(field: Box, top: Int, floor: Int, screenHeight: Int, gap: Int, lea
         else -> PanelSpot(above = true, offset = screenHeight - floor + gap, maxHeight = floor - top - 2 * gap)
     }
 }
+
+data class Stroke(val left: Float, val top: Float, val right: Float, val bottom: Float)
+
+// Joins the screen boxes of the characters of one issue into one stroke per line of text, leaving out those off screen and
+// those as big as the whole field, which Chrome gives for text it has not laid out yet.
+fun strokes(boxes: List<Stroke?>, field: Box): List<Stroke> {
+    val lines = mutableListOf<Stroke>()
+    for (box in boxes) {
+        if (box == null || box.right <= box.left || box.bottom <= box.top) continue
+        if (box.bottom - box.top >= (field.bottom - field.top) * 0.8f && box.right - box.left >= (field.right - field.left) * 0.8f) return emptyList()
+        val last = lines.lastOrNull()
+        val middle = (box.top + box.bottom) / 2
+        if (last != null && middle > last.top && middle < last.bottom) {
+            lines[lines.lastIndex] = Stroke(minOf(last.left, box.left), minOf(last.top, box.top), maxOf(last.right, box.right), maxOf(last.bottom, box.bottom))
+        } else {
+            lines += box
+        }
+    }
+    return lines
+}
+
+// The part of a stroke inside the visible field and above the keyboard, or null when nothing of it is.
+fun clip(stroke: Stroke, field: Box, floor: Int): Stroke? {
+    val left = maxOf(stroke.left, field.left.toFloat())
+    val right = minOf(stroke.right, field.right.toFloat())
+    val bottom = stroke.bottom
+    if (right <= left || bottom <= field.top || bottom > minOf(field.bottom, floor) + 1) return null
+    return Stroke(left, maxOf(stroke.top, field.top.toFloat()), right, bottom)
+}
+
+// How long to wait before checking a change: briefly right after a sentence ends at the cursor, longer while typing or editing in the middle.
+fun pauseFor(text: String, caret: Int?, sentencePause: Long, typingPause: Long): Long {
+    val atEnd = caret == null || caret >= text.trimEnd().length
+    return if (atEnd && Regex("[.!?…][\"'”’)\\]»]*\\s*$").containsMatchIn(text)) sentencePause else typingPause
+}

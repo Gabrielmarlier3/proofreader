@@ -1,8 +1,11 @@
 package dev.marliere.proofreader.bubble
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.view.Gravity
+import android.view.View
 import android.view.WindowManager
 import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
@@ -105,9 +108,54 @@ private class OverlayWindow(context: Context, width: Int, content: @Composable (
     }
 }
 
+data class Mark(val stroke: Stroke, val color: Int, val open: Boolean)
+
+// The underlines of the field, drawn in screen coordinates on a window that lets every touch through to the app.
+private class LinesView(context: Context) : View(context) {
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val thickness = 2f * resources.displayMetrics.density
+    var marks: List<Mark> = emptyList()
+        set(value) {
+            if (field == value) return
+            field = value
+            invalidate()
+        }
+
+    private val origin = IntArray(2)
+
+    override fun onDraw(canvas: Canvas) {
+        getLocationOnScreen(origin)
+        canvas.translate(-origin[0].toFloat(), -origin[1].toFloat())
+        for (mark in marks) {
+            val s = mark.stroke
+            if (mark.open) {
+                paint.color = (mark.color and 0x00FFFFFF) or 0x29000000
+                canvas.drawRect(s.left, s.top, s.right, s.bottom, paint)
+            }
+            paint.color = mark.color
+            canvas.drawRect(s.left, s.bottom - thickness, s.right, s.bottom, paint)
+        }
+    }
+}
+
 // The bubble next to the field and the panel of errors, placed in screen coordinates.
 class Overlay(context: Context, model: BubbleModel, actions: BubbleActions) {
     private val manager = context.getSystemService(WindowManager::class.java)
+    private val lines = LinesView(context)
+
+    init {
+        val params = WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            PixelFormat.TRANSLUCENT,
+        )
+        params.gravity = Gravity.TOP or Gravity.START
+        manager.addView(lines, params)
+    }
     private val bubble = OverlayWindow(context, WindowManager.LayoutParams.WRAP_CONTENT) { BubbleChip(model, actions) }
     private val panel = OverlayWindow(context, WindowManager.LayoutParams.MATCH_PARENT) { PanelCard(model, actions) }
 
@@ -121,8 +169,13 @@ class Overlay(context: Context, model: BubbleModel, actions: BubbleActions) {
 
     fun hidePanel() = panel.hide(manager)
 
+    fun showLines(marks: List<Mark>) {
+        lines.marks = marks
+    }
+
     fun destroy() {
         bubble.destroy(manager)
         panel.destroy(manager)
+        manager.removeView(lines)
     }
 }

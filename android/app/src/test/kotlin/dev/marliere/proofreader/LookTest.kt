@@ -26,4 +26,12 @@ class LookTest {
     fun underlinesSpellingAsATypo() {
         assertEquals(typo, lookOf(Kind.SPELLING, 37, chrome or grammar))
     }
+
+    @Test
+    fun leavesTheUnderlinesToTheBubbleWhereItCanDraw() {
+        assertEquals(false, stepsAside("A gente voltou cedo.", bubble = false, blind = null))
+        assertEquals(true, stepsAside("A gente voltou cedo.", bubble = true, blind = null))
+        assertEquals(true, stepsAside("A gente voltou cedo.", bubble = true, blind = "Outro campo qualquer."))
+        assertEquals(false, stepsAside("A gente voltou cedo.", bubble = true, blind = "A gente voltou cedo. Tudo certo"))
+    }
 }
