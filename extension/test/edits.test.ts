@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEdits, planApply, planUndo } from "../src/content/edits";
+import { applyEdits, caretAfter, planApply, planUndo } from "../src/content/edits";
 import { locate, splitLines } from "../src/content/paragraphs";
 import type { Issue } from "../src/shared/types";
 
@@ -33,5 +33,21 @@ describe("planApply and planUndo", () => {
     const { edits, applied } = planApply(overlapping);
     expect(applied).toHaveLength(1);
     expect(applyEdits("os menino feliz", edits)).toBe("os meninos feliz");
+  });
+});
+
+describe("caretAfter", () => {
+  const edits = planApply(locate(splitLines("voce vem amanha cedo"), new Map([["voce vem amanha cedo", [issue(0, 4, "voce", "você"), issue(9, 15, "amanha", "amanhã")]]]), new Set())).edits;
+
+  it("moves the caret by the edits before it and leaves it before the ones after it", () => {
+    expect(caretAfter(20, edits)).toBe(20);
+    expect(caretAfter(8, edits)).toBe(8);
+    expect(caretAfter(0, edits)).toBe(0);
+  });
+
+  it("follows a replacement of a different length", () => {
+    const longer = [{ at: 0, until: 4, text: "o que", was: "oque" }];
+    expect(caretAfter(10, longer)).toBe(11);
+    expect(caretAfter(2, longer)).toBe(5);
   });
 });

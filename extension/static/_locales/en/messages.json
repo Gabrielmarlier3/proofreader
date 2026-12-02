@@ -23,6 +23,21 @@
   "action_ignore": {
     "message": "Ignore"
   },
+  "fixed_title": {
+    "message": "Fixed automatically"
+  },
+  "action_undo_fix": {
+    "message": "Undo"
+  },
+  "action_keep": {
+    "message": "Keep"
+  },
+  "popup_auto_fix": {
+    "message": "Fix spelling on its own"
+  },
+  "popup_auto_fix_hint": {
+    "message": "Accents and misspelled words"
+  },
   "badge_clean": {
     "message": "All good: no errors found."
   },

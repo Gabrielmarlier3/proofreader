@@ -8,6 +8,8 @@ const enabledSwitch = document.getElementById("enabled") as HTMLButtonElement;
 const siteRow = document.getElementById("site-row") as HTMLElement;
 const siteName = document.getElementById("site-name") as HTMLElement;
 const siteSwitch = document.getElementById("site") as HTMLButtonElement;
+const autoFixSwitch = document.getElementById("auto-fix") as HTMLButtonElement;
+const autoFixRow = document.getElementById("auto-fix-row") as HTMLElement;
 const reload = document.getElementById("reload") as HTMLElement;
 const reloadTab = document.getElementById("reload-tab") as HTMLButtonElement;
 const segments = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-connection]"));
@@ -59,6 +61,9 @@ function showSwitches(): void {
   siteSwitch.setAttribute("aria-checked", String(settings.enabled && !siteOff()));
   siteSwitch.disabled = !settings.enabled;
   siteRow.classList.toggle("off", !settings.enabled);
+  autoFixSwitch.setAttribute("aria-checked", String(settings.autoFix));
+  autoFixSwitch.disabled = !settings.enabled;
+  autoFixRow.classList.toggle("off", !settings.enabled);
 }
 
 function showFooter(): void {
@@ -237,6 +242,12 @@ siteSwitch.addEventListener("click", () => {
   showSwitches();
   showFooter();
   void showReload();
+});
+
+autoFixSwitch.addEventListener("click", () => {
+  settings.autoFix = !settings.autoFix;
+  void saveSettings({ autoFix: settings.autoFix });
+  showSwitches();
 });
 
 reloadTab.addEventListener("click", () => {

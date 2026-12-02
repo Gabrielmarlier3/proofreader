@@ -12,6 +12,7 @@ export type BadgeState = { kind: "hidden" } | { kind: "count"; count: number } |
 
 export interface Snapshot {
   marks: Mark[];
+  fixes: Mark[];
   field: Box | null;
   badge: BadgeState;
   progress: Progress;
@@ -27,4 +28,6 @@ export interface Actions {
   turnOffSite(): void;
   openSettings(): void;
   retry(): void;
+  undoFix(mark: Located): Promise<void>;
+  keepFix(mark: Located): void;
 }

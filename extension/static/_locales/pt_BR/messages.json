@@ -23,6 +23,21 @@
   "action_ignore": {
     "message": "Ignorar"
   },
+  "fixed_title": {
+    "message": "Corrigido automaticamente"
+  },
+  "action_undo_fix": {
+    "message": "Desfazer"
+  },
+  "action_keep": {
+    "message": "Manter"
+  },
+  "popup_auto_fix": {
+    "message": "Corrigir ortografia sozinho"
+  },
+  "popup_auto_fix_hint": {
+    "message": "Acentos e palavras escritas errado"
+  },
   "badge_clean": {
     "message": "Tudo certo: nenhum erro encontrado."
   },

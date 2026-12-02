@@ -1,4 +1,5 @@
-import type { EditableModel } from "./text-model";
+import { isTextControl, type Field } from "./fields";
+import { EditableModel } from "./text-model";
 
 // Replaces [at, until) of a textarea or input the way typing would, so undo and page frameworks see it.
 export function replaceInControl(el: HTMLTextAreaElement | HTMLInputElement, at: number, until: number, text: string): boolean {
@@ -21,4 +22,17 @@ export function replaceInEditable(model: EditableModel, at: number, until: numbe
   selection.addRange(range);
   if (text === "") return document.execCommand("delete", false);
   return document.execCommand("insertText", false, text);
+}
+
+// Puts a collapsed caret at an offset of the text of a field.
+export function placeCaret(el: Field, at: number): void {
+  if (isTextControl(el)) {
+    el.setSelectionRange(at, at);
+    return;
+  }
+  const range = new EditableModel(el).caret(at);
+  const selection = el.ownerDocument.getSelection();
+  if (!range || !selection) return;
+  selection.removeAllRanges();
+  selection.addRange(range);
 }

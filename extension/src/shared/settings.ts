@@ -6,12 +6,13 @@ export interface Settings {
   disabledSites: string[];
   dictionary: string[];
   typingPause: number;
+  autoFix: boolean;
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, connection: "", serverUrl: "", accessKey: "" };
 
 export const pauseLimits = { min: 300, max: 3000, step: 100 };
 

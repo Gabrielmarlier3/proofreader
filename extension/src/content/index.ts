@@ -1,11 +1,12 @@
 import { describe, pauseOf, siteEnabled, type Settings } from "../shared/settings";
 import type { CheckError, CheckResponse, Issue, Message } from "../shared/types";
-import { replaceInControl, replaceInEditable } from "./apply";
-import { applyEdits, planApply, planUndo, type Edit } from "./edits";
+import { placeCaret, replaceInControl, replaceInEditable } from "./apply";
+import { pickAutoFixes, settle, takeBack } from "./auto";
+import { applyEdits, caretAfter, planApply, planUndo, type Edit } from "./edits";
 import { isTextControl, resolveField, topHost, unsupportedHosts, type Field } from "./fields";
 import type { BadgeState, Mark, Undo } from "./model";
 import { Overlay } from "./overlay";
-import { afterApply, dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
+import { dictionaryKey, locate, narrow, openUnit, pickLines, splitSentences, wordOf, worthChecking, type Located } from "./paragraphs";
 import { clip, clippers, controlRects, editableRects, visibleBox, type Box } from "./rects";
 import { EditableModel } from "./text-model";
 import { nextBadge } from "./view";
@@ -17,6 +18,7 @@ const resultsKept = 300;
 const maxInflight = 3;
 const cleanFor = 1500;
 const watchEvery = 250;
+const fixPause = 500;
 
 interface FieldState {
   el: Field;
@@ -33,6 +35,12 @@ interface FieldState {
   clipping: Element[];
   badge: BadgeState;
   cleanUntil: number;
+  fixed: Map<string, Issue[]>;
+  fixMarks: Mark[];
+  initial: Set<string>;
+  done: Set<string>;
+  declined: Set<string>;
+  fixTimer: ReturnType<typeof setTimeout> | undefined;
 }
 
 const host = topHost();
@@ -45,12 +53,15 @@ let alive = true;
 let lastCount = 0;
 let requests = 0;
 let applying = false;
+let fixing = false;
+let composing = false;
+let autoFixOn = false;
 let typingPause = pauseOf(undefined);
 let setup = 0;
 let watcher: ReturnType<typeof setInterval> | undefined;
 let drawnAt: DOMRect | null = null;
 
-const overlay = new Overlay({ apply, ignore, ignoreAlways, turnOffSite, openSettings, retry }, () => requestRender());
+const overlay = new Overlay({ apply, ignore, ignoreAlways, turnOffSite, openSettings, retry, undoFix, keepFix }, () => requestRender());
 const resizes = new ResizeObserver(() => requestRender());
 
 function on(): boolean {
@@ -76,6 +87,7 @@ function stateOf(el: Field): FieldState {
     el, results: new Map(), ignored: new Set(), inflight: new Map(), timer: undefined, lastInput: 0,
     error: null, errorSetup: 0, resetsAt: undefined, model: null, marks: [], clipping: [],
     badge: { kind: "count", count: 0 }, cleanUntil: 0,
+    fixed: new Map(), fixMarks: [], initial: new Set(), done: new Set(), declined: new Set(), fixTimer: undefined,
   };
   if (!isTextControl(el)) {
     new MutationObserver(() => {
@@ -84,6 +96,7 @@ function stateOf(el: Field): FieldState {
     }).observe(el, { childList: true, characterData: true, subtree: true });
   }
   states.set(el, state);
+  state.initial = new Set(splitSentences(textOf(state).text).map((l) => l.text));
   return state;
 }
 
@@ -114,9 +127,11 @@ function schedule(state: FieldState, delay: number): void {
 }
 
 function prune(state: FieldState, present: Set<string>): void {
-  if (state.results.size <= resultsKept) return;
-  for (const line of state.results.keys()) {
-    if (!present.has(line)) state.results.delete(line);
+  for (const known of [state.results, state.fixed]) {
+    if (known.size <= resultsKept) continue;
+    for (const line of known.keys()) {
+      if (!present.has(line)) known.delete(line);
+    }
   }
 }
 
@@ -159,6 +174,7 @@ async function runCheck(state: FieldState): Promise<void> {
     state.error = null;
     prune(state, present);
     schedule(state, 100);
+    scheduleFix(state, 0);
   } else if (response && response.error !== "aborted" && asked === setup) {
     state.error = response.error;
     state.errorSetup = asked;
@@ -212,12 +228,16 @@ function render(): void {
   const { text, model } = textOf(state);
   const lines = splitSentences(text);
   const located = locate(lines, state.results, state.ignored, dictionary);
+  const fixes = locate(lines, state.fixed, new Set());
   const field = visibleBox(state.el, state.clipping);
-  const measured = isTextControl(state.el) ? controlRects(state.el, located, overlay.scratch) : model ? editableRects(model, located) : [];
-  state.marks = located.map((issue, i) => ({
+  const spans = [...located, ...fixes];
+  const measured = isTextControl(state.el) ? controlRects(state.el, spans, overlay.scratch) : model ? editableRects(model, spans) : [];
+  const marks = spans.map((issue, i) => ({
     issue,
     boxes: (measured[i] ?? []).map((b) => (field ? clip(b, field) : null)).filter((b): b is Box => b !== null),
   }));
+  state.marks = marks.slice(0, located.length);
+  state.fixMarks = marks.slice(located.length);
   const worth = new Set(lines.map((l) => l.text).filter(worthChecking));
   const checked = [...worth].filter((line) => state.results.has(line)).length;
   const error = state.error && state.errorSetup === setup ? { error: state.error, message: describe({ error: state.error, resetsAt: state.resetsAt }) } : null;
@@ -231,21 +251,28 @@ function render(): void {
   state.badge = badge;
   overlay.draw({
     marks: state.marks,
+    fixes: state.fixMarks,
     field,
     badge,
     progress: { checked, total: worth.size, checking: state.inflight.size > 0 || (checked < worth.size && !error) },
     error,
   });
-  if (located.length > 0 || badge.kind !== "count" || overlay.listOpen) watch(state.el);
+  if (located.length > 0 || fixes.length > 0 || badge.kind !== "count" || overlay.listOpen) watch(state.el);
   else stopWatching();
   report(located.length);
 }
 
 function updateCard(): void {
   const state = active;
-  if (!state || !on()) return;
+  if (!state || !on() || applying || fixing) return;
   const caret = caretOf(state);
-  const hit = caret === null ? undefined : state.marks.find((m) => m.boxes.length > 0 && caret >= m.issue.at && caret <= m.issue.until);
+  const inside = (m: Mark) => caret !== null && m.boxes.length > 0 && caret >= m.issue.at && caret <= m.issue.until;
+  const fix = state.marks.some(inside) ? undefined : state.fixMarks.find(inside);
+  if (fix) {
+    overlay.showFixCard(fix);
+    return;
+  }
+  const hit = state.marks.find(inside);
   if (!hit) {
     if (overlay.cardOpen !== null) {
       overlay.hideCard();
@@ -254,20 +281,6 @@ function updateCard(): void {
     return;
   }
   if (overlay.cardOpen !== hit.issue.key) overlay.showCard(hit);
-}
-
-// Updates the known issues of each changed line, so the others stay underlined without a new check.
-function settle(state: FieldState, applied: Located[]): void {
-  const now = new Map<string, string>();
-  for (const issue of applied) {
-    const line = now.get(issue.line) ?? issue.line;
-    const issues = state.results.get(line) ?? [];
-    const match = issues.find((i) => i.start === issue.start && i.original === issue.original && i.suggestion === issue.suggestion);
-    if (!match) continue;
-    const next = afterApply(line, issues, match);
-    state.results.set(next.line, next.issues);
-    now.set(issue.line, next.line);
-  }
 }
 
 const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -291,18 +304,40 @@ async function replaceAll(state: FieldState, edits: Edit[]): Promise<boolean> {
   }
 }
 
-async function apply(issues: Located[]): Promise<Undo | null> {
-  const state = active;
-  if (!state) return null;
+// Keeps where the person was: the caret, moved by the edits, and the scroll of the field and of the page.
+async function keepPlace(state: FieldState, edits: Edit[], run: () => Promise<boolean>): Promise<boolean> {
+  const caret = caretOf(state);
+  const { scrollTop, scrollLeft } = state.el;
+  const page = { x: scrollX, y: scrollY };
+  const done = await run();
+  if (!done || caret === null) return done;
+  if (!isTextControl(state.el)) await settled();
+  placeCaret(state.el, caretAfter(caret, edits));
+  state.el.scrollTop = scrollTop;
+  state.el.scrollLeft = scrollLeft;
+  if (scrollX !== page.x || scrollY !== page.y) scrollTo(page.x, page.y);
+  return done;
+}
+
+// Writes fixes into the field; an automatic one keeps the caret where it was and leaves a mark on the new word.
+async function replace(state: FieldState, issues: Located[], auto: boolean): Promise<{ text: string; edits: Edit[] } | null> {
   const text = textOf(state).text;
   const fresh = issues.filter((i) => text.slice(i.at, i.until) === i.original);
   requestRender();
   if (fresh.length === 0) return null;
   const { edits, applied } = planApply(fresh);
-  settle(state, applied);
-  const done = await replaceAll(state, edits);
+  settle(state, applied, auto);
+  const done = auto ? await keepPlace(state, edits, () => replaceAll(state, edits)) : await replaceAll(state, edits);
   requestRender();
-  if (!done) return null;
+  return done ? { text, edits } : null;
+}
+
+async function apply(issues: Located[]): Promise<Undo | null> {
+  const state = active;
+  if (!state) return null;
+  const replaced = await replace(state, issues, false);
+  if (!replaced) return null;
+  const { text, edits } = replaced;
   const expected = applyEdits(text, edits);
   const undo = planUndo(edits);
   return () => {
@@ -311,6 +346,67 @@ async function apply(issues: Located[]): Promise<Undo | null> {
     if (textOf(state).text !== expected) return;
     void replaceAll(state, undo).then(() => requestRender());
   };
+}
+
+function scheduleFix(state: FieldState, delay: number): void {
+  if (!autoFixOn) return;
+  clearTimeout(state.fixTimer);
+  state.fixTimer = setTimeout(() => void autoFix(state), delay);
+}
+
+// Makes the spelling fixes known for the field being typed in, once the person pauses, away from the caret.
+async function autoFix(state: FieldState): Promise<void> {
+  if (!autoFixOn || !on() || active !== state || !state.el.isConnected) return;
+  if (fixing || applying || composing) {
+    scheduleFix(state, fixPause);
+    return;
+  }
+  const waited = Date.now() - state.lastInput;
+  if (waited < fixPause) {
+    scheduleFix(state, fixPause - waited);
+    return;
+  }
+  const caret = caretOf(state);
+  if (caret === null) return;
+  const located = locate(splitSentences(textOf(state).text), state.results, state.ignored, dictionary);
+  const { apply: picked, reverted } = pickAutoFixes(located, caret, state);
+  for (const pair of reverted) state.declined.add(pair);
+  if (picked.length === 0) return;
+  fixing = true;
+  try {
+    await replace(state, picked, true);
+  } finally {
+    fixing = false;
+  }
+}
+
+// Puts back the word an automatic fix replaced, as a turned-down fix: the field leaves it alone and the server forgets the sentence.
+async function undoFix(mark: Located): Promise<void> {
+  const state = active;
+  if (!state || fixing || applying) return;
+  const marks = state.fixed.get(mark.line) ?? [];
+  const own = marks.find((m) => m.start === mark.start && m.original === mark.original);
+  if (!own || textOf(state).text.slice(mark.at, mark.until) !== mark.original) return;
+  const { line, back } = takeBack(state, mark.line, own);
+  void send({ type: "forget", paragraph: line, original: back.original });
+  const edits: Edit[] = [{ at: mark.at, until: mark.until, text: mark.suggestion, was: mark.original }];
+  fixing = true;
+  try {
+    await keepPlace(state, edits, () => replaceAll(state, edits));
+  } finally {
+    fixing = false;
+  }
+  requestRender();
+}
+
+function keepFix(mark: Located): void {
+  const state = active;
+  const marks = state?.fixed.get(mark.line);
+  if (!state || !marks) return;
+  const left = marks.filter((m) => !(m.start === mark.start && m.original === mark.original));
+  if (left.length > 0) state.fixed.set(mark.line, left);
+  else state.fixed.delete(mark.line);
+  requestRender();
 }
 
 function ignore(issues: Located[]): Undo {
@@ -369,6 +465,7 @@ function activate(field: Field): void {
   active.clipping = clippers(field);
   resizes.observe(field);
   schedule(active, focusPause);
+  scheduleFix(active, fixPause);
 }
 
 document.addEventListener(
@@ -407,15 +504,51 @@ document.addEventListener(
     state.model = null;
     state.lastInput = Date.now();
     schedule(state, sentencePause);
-    overlay.hideCard();
-    if (!applying) overlay.typed();
+    scheduleFix(state, fixPause);
+    if (!applying) {
+      overlay.hideCard();
+      overlay.typed();
+    }
     requestRender();
   },
   true,
 );
 
-for (const type of ["click", "keyup"] as const) document.addEventListener(type, () => updateCard(), true);
-document.addEventListener("selectionchange", () => updateCard());
+function caretMoved(): void {
+  updateCard();
+  if (active && !applying && !fixing) scheduleFix(active, fixPause);
+}
+
+for (const type of ["click", "keyup"] as const) {
+  document.addEventListener(type, (event) => {
+    if (!event.composedPath().includes(overlay.element)) caretMoved();
+  }, true);
+}
+document.addEventListener("selectionchange", caretMoved);
+document.addEventListener("compositionstart", () => (composing = true), true);
+document.addEventListener(
+  "compositionend",
+  () => {
+    composing = false;
+    if (active) scheduleFix(active, fixPause);
+  },
+  true,
+);
+document.addEventListener(
+  "mousemove",
+  (event) => {
+    const state = active;
+    if (!state || (state.fixMarks.length === 0 && !overlay.hoveringFix)) return;
+    if (event.composedPath().includes(overlay.element)) {
+      overlay.hoverFix(undefined);
+      return;
+    }
+    const { clientX: x, clientY: y } = event;
+    const hit = state.fixMarks.find((m) => m.boxes.some((b) => x >= b.left && x <= b.right && y >= b.top && y <= b.bottom + 2));
+    overlay.hoverFix(hit ?? null);
+  },
+  { capture: true, passive: true },
+);
 addEventListener(
   "keydown",
   (event) => {
@@ -493,6 +626,10 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
   if (changes.connection || changes.serverUrl || changes.accessKey) setupChanged();
   if (changes.typingPause) typingPause = pauseOf(changes.typingPause.newValue);
+  if (changes.autoFix) {
+    autoFixOn = changes.autoFix.newValue === true;
+    if (active) scheduleFix(active, 0);
+  }
   if (changes.dictionary) {
     learn(changes.dictionary.newValue as string[] | undefined);
     requestRender();
@@ -506,8 +643,9 @@ chrome.storage.onChanged.addListener((changes, area) => {
   requestRender();
 });
 
-void chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause"]).then((stored) => {
+void chrome.storage.local.get(["enabled", "disabledSites", "dictionary", "typingPause", "autoFix"]).then((stored) => {
   typingPause = pauseOf(stored.typingPause);
+  autoFixOn = stored.autoFix === true;
   settings = { enabled: (stored.enabled as boolean | undefined) ?? true, disabledSites: (stored.disabledSites as string[] | undefined) ?? [] };
   learn(stored.dictionary as string[] | undefined);
   const field = on() ? resolveField(document.activeElement) : null;

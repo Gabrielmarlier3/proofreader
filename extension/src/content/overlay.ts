@@ -7,8 +7,11 @@ import type { Box } from "./rects";
 import { overlayCss } from "./styles";
 
 const gap = 6;
+const hoverOpens = 250;
+const hoverCloses = 300;
+const fixedPrefix = "fixed:";
 
-const empty: Snapshot = { marks: [], field: null, badge: { kind: "hidden" }, progress: { checked: 0, total: 0, checking: false }, error: null };
+const empty: Snapshot = { marks: [], fixes: [], field: null, badge: { kind: "hidden" }, progress: { checked: 0, total: 0, checking: false }, error: null };
 
 // Everything the extension draws on a page: underlines, the badge of the field, the card of one issue and the list of all.
 export class Overlay {
@@ -22,6 +25,8 @@ export class Overlay {
   private readonly list: List;
   private snapshot: Snapshot = empty;
   private cardKey: string | null = null;
+  private hovered: string | null = null;
+  private hoverTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly actions: Actions, redraw: () => void) {
     this.host = document.createElement("proofreader-overlay");
@@ -43,6 +48,7 @@ export class Overlay {
     for (const el of [this.badge, this.card, this.list.el]) {
       el.addEventListener("mousedown", (event) => event.preventDefault());
     }
+    this.card.addEventListener("mouseleave", () => this.hoverFix(null));
     this.badge.addEventListener("click", () => {
       if (this.snapshot.badge.kind === "clean") return;
       this.hideCard();
@@ -63,6 +69,10 @@ export class Overlay {
     return this.list.isOpen;
   }
 
+  get hoveringFix(): boolean {
+    return this.hovered !== null;
+  }
+
   mount(): void {
     if (!this.host.isConnected) document.documentElement.append(this.host);
   }
@@ -71,6 +81,21 @@ export class Overlay {
     this.mount();
     this.snapshot = snapshot;
     this.lines.replaceChildren();
+    for (const mark of snapshot.fixes) {
+      for (const box of mark.boxes) {
+        if (fixedPrefix + mark.issue.key === this.cardKey) {
+          const highlight = element("div", "mark fixed");
+          place(highlight, box.left, box.top);
+          highlight.style.width = `${box.right - box.left}px`;
+          highlight.style.height = `${box.bottom - box.top}px`;
+          this.lines.append(highlight);
+        }
+        const line = element("div", "line fixed");
+        place(line, box.left, box.bottom - 2);
+        line.style.width = `${box.right - box.left}px`;
+        this.lines.append(line);
+      }
+    }
     for (const mark of snapshot.marks) {
       for (const box of mark.boxes) {
         if (mark.issue.key === this.cardKey) {
@@ -88,7 +113,7 @@ export class Overlay {
     }
     this.renderBadge();
     if (this.cardKey) {
-      const open = snapshot.marks.find((m) => m.issue.key === this.cardKey);
+      const open = snapshot.marks.find((m) => m.issue.key === this.cardKey) ?? snapshot.fixes.find((m) => fixedPrefix + m.issue.key === this.cardKey);
       if (open && open.boxes.length > 0 && !this.list.isOpen) this.positionCard(open);
       else this.hideCard();
     }
@@ -124,6 +149,42 @@ export class Overlay {
     this.card.hidden = false;
     this.positionCard(mark);
     this.draw(this.snapshot);
+  }
+
+  showFixCard(mark: Mark): void {
+    if (this.list.isOpen || this.cardKey === fixedPrefix + mark.issue.key) return;
+    this.cardKey = fixedPrefix + mark.issue.key;
+    this.card.replaceChildren(...this.describeFix(mark.issue));
+    this.card.hidden = false;
+    this.positionCard(mark);
+    this.draw(this.snapshot);
+  }
+
+  // Opens the card of an automatic fix the pointer rests on and closes it once the pointer leaves; undefined is the card itself.
+  hoverFix(mark: Mark | null | undefined): void {
+    if (mark === undefined) {
+      clearTimeout(this.hoverTimer);
+      return;
+    }
+    const key = mark ? fixedPrefix + mark.issue.key : null;
+    if (key === this.hovered) return;
+    clearTimeout(this.hoverTimer);
+    if (mark) {
+      this.hovered = key;
+      if (this.cardKey === key) return;
+      this.hoverTimer = setTimeout(() => this.showFixCard(mark), hoverOpens);
+      return;
+    }
+    const opened = this.hovered;
+    this.hovered = null;
+    if (opened !== null && this.cardKey === opened) {
+      this.hoverTimer = setTimeout(() => {
+        if (this.cardKey === opened) {
+          this.hideCard();
+          this.draw(this.snapshot);
+        }
+      }, hoverCloses);
+    }
   }
 
   hideCard(): void {
@@ -191,6 +252,29 @@ export class Overlay {
       this.actions.ignore([issue]);
     });
     actions.append(ignore);
+    nodes.push(actions);
+    return nodes;
+  }
+
+  private describeFix(mark: Located): HTMLElement[] {
+    const tag = element("span", "tag");
+    tag.append(element("span", "dot fixed"), element("span", "", t("fixed_title")));
+    const fix = element("div", "fix");
+    fix.append(element("del", "", mark.suggestion), element("span", "arrow", "→"), element("ins", "", mark.original));
+    const nodes: HTMLElement[] = [tag, fix];
+    if (mark.reason) nodes.push(element("p", "reason", mark.reason));
+    const actions = element("div", "actions");
+    const keep = button("quiet", t("action_keep"));
+    keep.addEventListener("click", () => {
+      this.hideCard();
+      this.actions.keepFix(mark);
+    });
+    const undo = button("apply", t("action_undo_fix"));
+    undo.addEventListener("click", () => {
+      this.hideCard();
+      void this.actions.undoFix(mark);
+    });
+    actions.append(keep, undo);
     nodes.push(actions);
     return nodes;
   }

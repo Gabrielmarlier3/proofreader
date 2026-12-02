@@ -60,6 +60,16 @@ export class EditableModel {
     return range;
   }
 
+  // Builds a collapsed range at offset, at the end of the text before it when two nodes meet there, or null when no text node holds it.
+  caret(offset: number): Range | null {
+    const segment = this.segments.find((s) => offset > s.start && offset <= s.start + s.node.length) ?? this.segments.find((s) => offset === s.start);
+    if (!segment) return null;
+    const range = this.root.ownerDocument.createRange();
+    range.setStart(segment.node, offset - segment.start);
+    range.collapse(true);
+    return range;
+  }
+
   // Converts a DOM point, such as the caret, into an offset of the text.
   offset(node: Node, offset: number): number | null {
     if (!this.root.contains(node)) return null;

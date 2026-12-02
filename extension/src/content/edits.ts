@@ -36,3 +36,13 @@ export function planUndo(edits: Edit[]): Edit[] {
 export function applyEdits(text: string, edits: Edit[]): string {
   return edits.reduce((current, edit) => current.slice(0, edit.at) + edit.text + current.slice(edit.until), text);
 }
+
+// Where a caret lands once the edits are in: moved by each edit before it, and to the end of an edit it was inside of.
+export function caretAfter(caret: number, edits: Edit[]): number {
+  let shift = 0;
+  for (const edit of edits) {
+    if (edit.until <= caret) shift += edit.text.length - (edit.until - edit.at);
+    else if (edit.at < caret) shift += edit.at + edit.text.length - caret;
+  }
+  return caret + shift;
+}

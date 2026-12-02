@@ -4,7 +4,7 @@ export const overlayCss = `
   --surface: #ffffff; --text: #1b1f24; --muted: #5f6670; --line: #e3e5e9; --soft: #eef0f3; --selected: #eef4fd;
   --accent: #0b63c4; --accent-hover: #0a58ad; --apply-bg: #e7f0fb; --apply-fg: #0a58ad; --link: #0a58ad;
   --del: #b3261e; --ins: #13703f; --chip-on-bg: #eef4fd; --chip-on-border: #9fc2ee;
-  --spelling: #d4373d; --grammar: #c47a06; --punctuation: #0e8276; --mark: rgba(212, 55, 61, 0.16);
+  --spelling: #d4373d; --grammar: #c47a06; --punctuation: #0e8276; --mark: rgba(212, 55, 61, 0.16); --fixed-mark: rgba(19, 112, 63, 0.14);
   --ok-bg: #e6f4ec; --ok: #13703f; --warn-bg: #fdf0e1; --warn: #a55a00;
   --toast-bg: #1b1f24; --toast-fg: #ffffff; --toast-action: #8cc4ff; --kbd: #f4f5f7;
   --shadow: 0 16px 40px rgba(16, 24, 40, 0.16), 0 2px 6px rgba(16, 24, 40, 0.08);
@@ -16,7 +16,7 @@ export const overlayCss = `
     --surface: #1a1c1f; --text: #eceef1; --muted: #a3a9b2; --line: #30343a; --soft: #25282d; --selected: #1c2a3d;
     --accent: #1f6fcc; --accent-hover: #2b7ad6; --apply-bg: #1d2b3d; --apply-fg: #8cc4ff; --link: #8cc4ff;
     --del: #ff8f86; --ins: #6fd69a; --chip-on-bg: #1c2a3d; --chip-on-border: #3b6aa3;
-    --spelling: #ff6b6b; --grammar: #f2b240; --punctuation: #3cc4b4; --mark: rgba(255, 107, 107, 0.2);
+    --spelling: #ff6b6b; --grammar: #f2b240; --punctuation: #3cc4b4; --mark: rgba(255, 107, 107, 0.2); --fixed-mark: rgba(111, 214, 154, 0.18);
     --ok-bg: #173326; --ok: #6fd69a; --warn-bg: #3a2a14; --warn: #f2b240;
     --toast-bg: #eceef1; --toast-fg: #1a1c1f; --toast-action: #0b63c4; --kbd: #25282d;
     --shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -30,6 +30,10 @@ svg { flex: none; }
 .line.spelling, .dot.spelling { background: var(--spelling); }
 .line.grammar, .dot.grammar { background: var(--grammar); }
 .line.punctuation, .dot.punctuation { background: var(--punctuation); }
+.line.fixed { height: 2px; background: repeating-linear-gradient(90deg, var(--ok) 0 4px, transparent 4px 7px); }
+.dot.fixed { background: var(--ok); }
+.mark.fixed { background: var(--fixed-mark); }
+.card .arrow { color: var(--muted); }
 .mark { position: fixed; pointer-events: none; border-radius: 2px; background: var(--mark); }
 .badge {
   position: fixed; pointer-events: auto; box-sizing: border-box; min-width: 20px; height: 20px; padding: 0 6px;
