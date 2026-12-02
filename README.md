@@ -83,8 +83,8 @@ You can turn checking off for one site, or everywhere, from the same button.
 The Android app shows a bubble with the number of mistakes next to the field you type in, in any app, and underlines them. Tap the bubble to go through them one at a time or fix them all.
 
 <p align="center">
-  <img src="docs/images/en/phone-bubble.png" width="360" alt="A message on the phone with mistakes underlined and a bubble showing 3">
-  <img src="docs/images/en/phone-panel.png" width="360" alt="The bubble's panel showing one mistake, with Apply, Ignore and Fix all 3">
+  <img src="docs/images/en/phone-bubble.png" width="360" align="top" alt="A message on the phone with mistakes underlined and a bubble showing 3">
+  <img src="docs/images/en/phone-panel.png" width="360" align="top" alt="The bubble's panel showing one mistake, with Apply, Ignore and Fix all 3">
 </p>
 
 A phone can't run Claude Code, so the app needs **a server of your own** running `proofreader serve`: a computer at home or a small cloud server, reached over your network or a VPN such as Tailscale. [Setting up the server](docs/server.md).

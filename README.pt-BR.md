@@ -83,8 +83,8 @@ No mesmo botão dá para desligar a correção num site ou em todos.
 O app de Android mostra uma bolinha com o número de erros ao lado do campo em que você digita, em qualquer app, e sublinha os erros. Toque na bolinha para ver um por um ou corrigir todos.
 
 <p align="center">
-  <img src="docs/images/pt-BR/phone-bubble.png" width="360" alt="Uma mensagem no celular com erros sublinhados e a bolinha mostrando 8">
-  <img src="docs/images/pt-BR/phone-panel.png" width="360" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
+  <img src="docs/images/pt-BR/phone-bubble.png" width="360" align="top" alt="Uma mensagem no celular com erros sublinhados e a bolinha mostrando 8">
+  <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
 </p>
 
 Celular não roda o Claude Code, então o app precisa de **um servidor seu** rodando o `proofreader serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
