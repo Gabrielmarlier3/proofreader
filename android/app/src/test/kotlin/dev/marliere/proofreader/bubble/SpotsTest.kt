@@ -77,7 +77,14 @@ class SpotsTest {
     @Test
     fun takesABoxAsBigAsTheFieldAsNoPositionYet() {
         val field = Box(16, 182, 716, 434)
-        assertEquals(emptyList<Stroke>(), strokes(listOf(Stroke(16f, 182f, 716f, 434f), Stroke(100f, 190f, 110f, 215f)), field))
+        assertEquals(emptyList<Stroke>(), strokes(listOf(Stroke(16f, 182f, 716f, 434f), Stroke(16f, 182f, 716f, 434f)), field))
+    }
+
+    @Test
+    fun leavesOutTheFieldSizedBoxOfTheSecondLetterOfALigature() {
+        val field = Box(32, 352, 688, 774)
+        val ficou = listOf(Stroke(214f, 490f, 234f, 532f), Stroke(32f, 352f, 688f, 774f), Stroke(234f, 490f, 252f, 532f), Stroke(250f, 490f, 272f, 532f), Stroke(270f, 490f, 290f, 532f))
+        assertEquals(listOf(Stroke(214f, 490f, 290f, 532f)), strokes(ficou, field))
     }
 
     @Test

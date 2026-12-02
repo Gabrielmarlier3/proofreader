@@ -53,12 +53,12 @@ fun panelSpot(field: Box, top: Int, floor: Int, screenHeight: Int, gap: Int, lea
 data class Stroke(val left: Float, val top: Float, val right: Float, val bottom: Float)
 
 // Joins the screen boxes of the characters of one issue into one stroke per line of text, leaving out those off screen and
-// those as big as the whole field, which Chrome gives for text it has not laid out yet.
+// those as big as the whole field, which Chrome gives for text it has not laid out yet and for the second letter of a ligature.
 fun strokes(boxes: List<Stroke?>, field: Box): List<Stroke> {
     val lines = mutableListOf<Stroke>()
     for (box in boxes) {
         if (box == null || box.right <= box.left || box.bottom <= box.top) continue
-        if (box.bottom - box.top >= (field.bottom - field.top) * 0.8f && box.right - box.left >= (field.right - field.left) * 0.8f) return emptyList()
+        if (box.bottom - box.top >= (field.bottom - field.top) * 0.8f && box.right - box.left >= (field.right - field.left) * 0.8f) continue
         val last = lines.lastOrNull()
         val middle = (box.top + box.bottom) / 2
         if (last != null && middle > last.top && middle < last.bottom) {
