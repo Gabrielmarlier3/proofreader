@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,7 @@ plugins {
 }
 
 val appVersion = rootProject.file("../VERSION").readText().trim()
+val releaseSigning = file(System.getenv("PROOFREADER_ANDROID_SIGNING") ?: "${System.getProperty("user.home")}/.config/proofreader/android-release.properties")
 
 android {
     namespace = "dev.marliere.proofreader"
@@ -25,13 +28,22 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        if (releaseSigning.exists()) {
+            val keys = Properties().apply { releaseSigning.inputStream().use { load(it) } }
+            create("published") {
+                storeFile = file(keys.getProperty("storeFile"))
+                storePassword = keys.getProperty("storePassword")
+                keyAlias = keys.getProperty("keyAlias")
+                keyPassword = keys.getProperty("keyPassword")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("local")
+            signingConfig = signingConfigs.findByName("published") ?: signingConfigs.getByName("local")
         }
     }
 
