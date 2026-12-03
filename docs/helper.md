@@ -2,7 +2,7 @@
 
 macOS is not supported yet.
 
-1. **Claude Code**, signed in with your Claude account (Pro or Max). Install it from https://code.claude.com/docs/en/setup, run `claude` once and sign in.
+1. **The tool of your AI**, signed in with your account: Claude Code (Pro or Max, https://code.claude.com/docs/en/setup, `claude` then `/login`), Codex for ChatGPT (`npm i -g @openai/codex`, then `codex login`) or the Antigravity CLI for Google (https://antigravity.google/docs/install/, then `agy`).
 2. **The helper**, from the [latest release](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
    - **Windows:** download [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
      - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;
@@ -22,7 +22,7 @@ macOS is not supported yet.
 
    Reload the tabs that were already open. The extension button tells whether the helper is ready, and offers the download when it is missing.
 
-The installer finds Claude Code by itself, because a browser does not see the PATH of your terminal. When Claude Code keeps its login in a folder other than `~/.claude`, pass it with `--claude-config-dir`, or run the installer where `CLAUDE_CONFIG_DIR` is set. It registers the helper for Chrome, Chromium, Brave, Edge and Vivaldi:
+The installer finds each tool by itself, because a browser does not see the PATH of your terminal, and records where each one is in `config.json`; it needs at least one. A look-alike such as an editor's `copilot` shim is skipped, since it checks what each tool's `--version` prints. When Claude Code keeps its login in a folder other than `~/.claude`, pass it with `--claude-config-dir`, or run the installer where `CLAUDE_CONFIG_DIR` is set. It registers the helper for Chrome, Chromium, Brave, Edge and Vivaldi:
 - **Linux:** one manifest in the folder of each browser you have run, `~/.config/<browser>/NativeMessagingHosts`.
 - **Windows:** one key, `HKCU\Software\Google\Chrome\NativeMessagingHosts`, which all of them read.
 

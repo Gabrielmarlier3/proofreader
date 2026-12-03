@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-O Proofreader confere o que você digita no navegador e aponta erros de ortografia, gramática e pontuação, cada um com uma explicação curta. Ele roda na sua própria assinatura do Claude, pelo Claude Code, então não tem chave de API para pagar. Funciona em português do Brasil e em inglês.
+O Proofreader confere o que você digita no navegador e aponta erros de ortografia, gramática e pontuação, cada um com uma explicação curta. Ele roda na assinatura de IA que você já paga, pela ferramenta de linha de comando da própria empresa, então não tem chave de API para pagar: Claude, ChatGPT ou o Antigravity do Google (experimental). Funciona em português do Brasil e em inglês.
 
 <p align="center"><img src="docs/images/pt-BR/hero.png" width="784" alt="Um e-mail sendo escrito, com erros sublinhados e um cartão sugerindo “às” no lugar de “as”"></p>
 
@@ -10,21 +10,28 @@ Vermelho é ortografia, laranja é gramática, verde-azulado é pontuação. Cli
 
 ## O que você precisa
 
-- Assinatura Claude Pro ou Max, com o [Claude Code](https://code.claude.com/docs/pt/setup) instalado e logado.
+- Uma destas, instalada e logada com a sua conta:
+
+  | IA | Assinatura | Ferramenta | Login |
+  |---|---|---|---|
+  | Claude | Pro ou Max | [Claude Code](https://code.claude.com/docs/pt/setup) | `claude`, depois `/login` |
+  | ChatGPT | Qualquer uma, até a gratuita | [Codex CLI](https://github.com/openai/codex): `npm i -g @openai/codex` | `codex login` |
+  | Google (experimental) | Um plano Google AI | [Antigravity CLI](https://antigravity.google/docs/install/) | `agy` |
+
 - Windows ou Linux. Mac ainda não.
 - Chrome, Edge, Brave ou Vivaldi.
 
 ## Instalar no computador
 
-São três partes: o Claude Code, um programinha ajudante e a extensão.
+São três partes: a ferramenta da sua IA, um programinha ajudante e a extensão.
 
-### 1. Claude Code
+### 1. A ferramenta da sua IA
 
-Instale pelo [code.claude.com](https://code.claude.com/docs/pt/setup), abra um terminal, rode `claude` uma vez e entre com a sua conta do Claude.
+Instale a ferramenta da sua IA pela tabela acima, abra um terminal e entre com a sua conta. Pode ter mais de uma.
 
 ### 2. O ajudante
 
-Uma extensão de navegador não consegue usar a sua assinatura do Claude sozinha, então um programinha no seu computador faz isso por ela. Baixe na [última versão](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
+Uma extensão de navegador não consegue usar a sua assinatura de IA sozinha, então um programinha no seu computador faz isso por ela. Ele acha todas as ferramentas da tabela que você tiver. Baixe na [última versão](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
 
 - **Windows:** baixe o [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) e abra. O arquivo ainda não é assinado, então o Windows pode dizer que protegeu o computador: clique em *Mais informações* e depois em *Executar assim mesmo*.
 - **Linux:** cole isto num terminal:
@@ -60,7 +67,9 @@ Ela ainda não está na Chrome Web Store, então você carrega pelo modo do dese
 
    <img src="docs/images/pt-BR/popup-ready.png" width="460" alt="O botão do Proofreader aberto, mostrando Pronto para corrigir">
 
-Se ele disser que falta o ajudante, volte ao passo 2.
+Se ele disser que falta o ajudante, volte ao passo 2. Com mais de uma IA no computador, escolha ali mesmo qual responde:
+
+   <img src="docs/images/pt-BR/popup-ai.png" width="460" alt="O botão do Proofreader com a lista de IAs em Este computador, no Codex (ChatGPT)">
 
 ## Como usar
 
@@ -87,7 +96,7 @@ O app de Android mostra uma bolinha com o número de erros ao lado do campo em q
   <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
 </p>
 
-Celular não roda o Claude Code, então o app precisa de **um servidor seu** rodando o `proofreader serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
+Celular não roda essas ferramentas, então o app precisa de **um servidor seu** rodando o `proofreader serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
 
 1. No celular, baixe o [`proofreader-android.apk`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
 2. Abra o Proofreader, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
@@ -105,13 +114,15 @@ O app também pode ser o corretor ortográfico do celular e corrigir um trecho s
 
 ## Perguntas
 
-**Custa alguma coisa?** Nada a mais. Ele usa a sua assinatura do Claude, como o Claude Code, e conta nos mesmos limites de uso.
+**Custa alguma coisa?** Nada a mais. Ele usa a sua assinatura, como a ferramenta da própria IA, e conta nos mesmos limites de uso. O Proofreader se recusa a fazer uma conferência que cobraria uma chave de API ou créditos que você comprou.
 
-**O que ele envia?** As frases que você escreve em campos de texto, para a Anthropic, pelo seu próprio Claude Code. Ele nunca lê campos de senha, cartão, e-mail ou número, e dá para desligar por site. [Detalhes](docs/how-it-works.md#what-it-reads-and-sends) (em inglês).
+**Qual IA é melhor?** No nosso teste de 40 erros conhecidos, o Claude Sonnet e o Antigravity do Google acharam os 40, o ChatGPT (Codex) 39 e o Claude Haiku de 36 a 38. O Codex leva uns 4 s por conferência, o Antigravity uns 8 s. O GitHub Copilot vem a seguir; a Perplexity não tem como usar a assinatura fora dos apps dela.
+
+**O que ele envia?** As frases que você escreve em campos de texto, para a empresa da IA escolhida, pela ferramenta dela no seu computador. Ele nunca lê campos de senha, cartão, e-mail ou número, e dá para desligar por site. [Detalhes](docs/how-it-works.md#what-it-reads-and-sends) (em inglês).
 
 **Ele guarda o meu texto?** Não. Para responder frases repetidas mais rápido, ele guarda uma impressão digital de cada uma e as correções encontradas, nunca a frase.
 
-**É da Anthropic?** Não, é um projeto independente.
+**É da Anthropic, da OpenAI ou do Google?** Não, é um projeto independente.
 
 **Google Docs?** Não funciona: o Docs desenha o texto de um jeito que extensões não conseguem ler.
 
