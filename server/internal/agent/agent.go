@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os/exec"
@@ -14,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"proofreader/internal/backend"
 	"proofreader/internal/safe"
 )
 
@@ -26,16 +26,10 @@ const (
 )
 
 // ErrBilling says the process would spend something other than the subscription.
-var ErrBilling = errors.New("agent: claude is not running on the subscription alone")
+var ErrBilling = backend.ErrBilling
 
-// LimitError says the subscription refused the check. ResetsAt is nil when the stream gave no time.
-type LimitError struct {
-	ResetsAt *time.Time
-}
-
-func (e *LimitError) Error() string {
-	return "agent: the subscription usage limit was reached"
-}
+// LimitError says the subscription refused the check.
+type LimitError = backend.LimitError
 
 type Config struct {
 	Binary       string

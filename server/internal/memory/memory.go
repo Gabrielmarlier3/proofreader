@@ -222,7 +222,7 @@ func (s *Store) Learn(locale, sentence string, edits []Edit, untouched []string)
 		}
 	}
 	for _, word := range untouched {
-		if _, err := tx.Exec(`UPDATE words SET blocked = 1 WHERE original = ?`, strings.ToLower(word)); err != nil {
+		if _, err := tx.Exec(`UPDATE words SET blocked = 1 WHERE locale = ? AND original = ?`, locale, strings.ToLower(word)); err != nil {
 			return fmt.Errorf("memory: block a word: %w", err)
 		}
 	}

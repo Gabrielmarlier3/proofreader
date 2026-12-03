@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"proofreader/internal/agent"
+	"proofreader/internal/backend"
 	"proofreader/internal/check"
 )
 
@@ -120,8 +120,8 @@ func TestCheckTellsTheExtensionWhyItFailed(t *testing.T) {
 		body   string
 	}{
 		{check.ErrRateLimited, http.StatusTooManyRequests, `{"error":"rate_limited"}`},
-		{&agent.LimitError{ResetsAt: &resets}, http.StatusTooManyRequests, `{"error":"subscription_limit","resets_at":"2026-11-30T15:00:00Z"}`},
-		{&agent.LimitError{}, http.StatusTooManyRequests, `{"error":"subscription_limit"}`},
+		{&backend.LimitError{ResetsAt: &resets}, http.StatusTooManyRequests, `{"error":"subscription_limit","resets_at":"2026-11-30T15:00:00Z"}`},
+		{&backend.LimitError{}, http.StatusTooManyRequests, `{"error":"subscription_limit"}`},
 		{check.ErrBlocked, http.StatusServiceUnavailable, `{"error":"billing_guard"}`},
 		{errors.New("claude died"), http.StatusBadGateway, `{"error":"check_failed"}`},
 	}

@@ -8,7 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"proofreader/internal/agent"
+	"proofreader/internal/backend"
 )
 
 const (
@@ -43,7 +43,7 @@ type Failure struct {
 
 // Describe names the error of Check for a client and logs the ones the operator must see.
 func Describe(err error) Failure {
-	var limit *agent.LimitError
+	var limit *backend.LimitError
 	switch {
 	case errors.Is(err, context.Canceled):
 		return Failure{Code: "aborted"}

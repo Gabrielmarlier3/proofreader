@@ -44,7 +44,7 @@ func (s *Service) recall(locale, sentence string) ([]memory.Edit, bool, string, 
 	if found {
 		return edits, confirmed, sentence, true
 	}
-	words, err := s.Memory.Words(locale)
+	words, err := s.Memory.Words(s.list(locale))
 	if err != nil {
 		slog.Error("could not read the word list", "error", err)
 		return nil, false, "", false
@@ -60,6 +60,14 @@ func (s *Service) recall(locale, sentence string) ([]memory.Edit, bool, string, 
 	return append(fixes, edits...), confirmed, cleaned, true
 }
 
+// list names the word list of a locale: Claude keeps the one it always had, and any other backend has its own, so their words never mix.
+func (s *Service) list(locale string) string {
+	if s.WordList == "" {
+		return locale
+	}
+	return s.WordList + "/" + locale
+}
+
 // learn keeps an answer of claude for a sentence and what it says about the words of the list.
 func (s *Service) learn(locale, sentence string, edits []memory.Edit) {
 	if s.Memory == nil {
@@ -69,7 +77,7 @@ func (s *Service) learn(locale, sentence string, edits []memory.Edit) {
 	if err := s.Memory.Remember(key, edits); err != nil {
 		slog.Error("could not keep an answer", "error", err)
 	}
-	if err := s.Memory.Learn(locale, key, edits, untouched(sentence, edits)); err != nil {
+	if err := s.Memory.Learn(s.list(locale), key, edits, untouched(sentence, edits)); err != nil {
 		slog.Error("could not learn the words of an answer", "error", err)
 	}
 }
@@ -124,7 +132,7 @@ func (s *Service) Forget(sentence, locale, original string) error {
 	if err := s.Memory.Forget(s.key(locale, sentence)); err != nil {
 		return err
 	}
-	if words, err := s.Memory.Words(locale); err == nil {
+	if words, err := s.Memory.Words(s.list(locale)); err == nil {
 		if cleaned, fixes := Clean(sentence, words); len(fixes) > 0 {
 			if err := s.Memory.Forget(s.key(locale, cleaned)); err != nil {
 				return err
@@ -132,7 +140,7 @@ func (s *Service) Forget(sentence, locale, original string) error {
 		}
 	}
 	if word := strings.TrimSpace(original); word != "" && !strings.ContainsFunc(word, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.Is(unicode.Mn, r) }) {
-		return s.Memory.Block(locale, word)
+		return s.Memory.Block(s.list(locale), word)
 	}
 	return nil
 }

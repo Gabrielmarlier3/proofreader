@@ -2,11 +2,13 @@ package install
 
 import (
 	"encoding/json"
+
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"proofreader/internal/backend"
 )
 
 type Options struct {
@@ -18,6 +20,7 @@ type Options struct {
 // Report tells the person what install, uninstall or status found and did.
 type Report struct {
 	Binary    string
+	Others    map[string]string
 	Claude    string
 	ConfigDir string
 	Login     *Login
@@ -41,7 +44,7 @@ func Manifest(binary string) []byte {
 	}
 	data, _ := json.MarshalIndent(manifest{
 		Name:           HostName,
-		Description:    "Proofreader: grammar checks with Claude Code",
+		Description:    "Proofreader: grammar checks with the AI you subscribe to",
 		Path:           binary,
 		Type:           "stdio",
 		AllowedOrigins: origins,
@@ -49,20 +52,33 @@ func Manifest(binary string) []byte {
 	return append(data, '\n')
 }
 
-// Install copies self into the layout, records claude and registers the host in the browsers of this user.
+// Install copies self into the layout, records every backend it finds and registers the host in the browsers of this user; it fails only when it finds none.
 func Install(layout Layout, self string, opts Options) (Report, error) {
-	claude, err := FindClaude(opts.Claude, layout.Home)
-	if err != nil {
-		return Report{}, err
+	claude, claudeErr := FindClaude(opts.Claude, layout.Home)
+	if claudeErr != nil && opts.Claude != "" {
+		return Report{}, claudeErr
 	}
-	report := Report{Binary: layout.Binary, Claude: claude, ConfigDir: opts.ConfigDir}
-	if login, err := CheckLogin(claude, opts.ConfigDir); err == nil {
-		report.Login = &login
+	cfg := Config{ConfigDir: opts.ConfigDir}
+	report := Report{Binary: layout.Binary, ConfigDir: opts.ConfigDir, Others: map[string]string{}}
+	if claudeErr == nil {
+		cfg.Claude, report.Claude = claude, claude
+		if login, err := CheckLogin(claude, opts.ConfigDir); err == nil {
+			report.Login = &login
+		}
+	}
+	for name, field := range map[string]*string{backend.Codex: &cfg.Codex, backend.Copilot: &cfg.Copilot, backend.Antigravity: &cfg.Antigravity} {
+		if found, err := FindTool(name, layout.Home); err == nil {
+			*field = found
+			report.Others[name] = found
+		}
+	}
+	if cfg.Claude == "" && len(report.Others) == 0 {
+		return Report{}, claudeErr
 	}
 	if err := place(self, layout.Binary); err != nil {
 		return report, err
 	}
-	if err := layout.SaveConfig(Config{Claude: claude, ConfigDir: opts.ConfigDir}); err != nil {
+	if err := layout.SaveConfig(cfg); err != nil {
 		return report, err
 	}
 	browsers, err := register(layout, opts.Version)
@@ -105,6 +121,15 @@ func Status(layout Layout) (Report, error) {
 		return report, err
 	}
 	report.Claude, report.ConfigDir = cfg.Claude, cfg.ConfigDir
+	report.Others = map[string]string{}
+	for _, name := range []string{backend.Codex, backend.Copilot, backend.Antigravity} {
+		if binary := cfg.Binary(name); binary != "" {
+			report.Others[name] = binary
+		}
+	}
+	if cfg.Claude == "" {
+		return report, nil
+	}
 	login, err := CheckLogin(cfg.Claude, cfg.ConfigDir)
 	if err != nil {
 		return report, err

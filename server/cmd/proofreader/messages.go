@@ -1,7 +1,7 @@
 package main
 
 type messages struct {
-	title, claude, noClaude, subscription, noLogin, apiLogin, placed, browsers, noBrowsers, sandboxed, next, reload, failed,
+	title, claude, noClaude, noTool, other, subscription, noLogin, apiLogin, placed, browsers, noBrowsers, sandboxed, next, reload, failed,
 	removed, removedFrom, nothing, notInstalled, statusInstalled, pressEnter string
 }
 
@@ -10,6 +10,8 @@ var texts = map[string]messages{
 		title:           "Proofreader %s",
 		claude:          "Claude Code: %s",
 		noClaude:        "Não achei o Claude Code. Instale por https://code.claude.com/docs/en/setup e rode o instalador de novo, ou passe --claude com o caminho dele.",
+		noTool:          "Não achei nenhuma IA: instale o Claude Code, o Codex (ChatGPT), o Copilot CLI ou o Antigravity CLI, entre com a sua conta e rode o instalador de novo.",
+		other:           "%s: %s",
 		subscription:    "Login: assinatura do Claude (%s)",
 		noLogin:         "O Claude Code não está logado. Rode claude no terminal, entre com a sua conta do Claude (Pro ou Max) e pronto: não precisa instalar de novo.",
 		apiLogin:        "O Claude Code está logado de outro jeito (%s). O Proofreader só usa a assinatura do Claude: rode claude, use /login e entre com a conta do Claude.",
@@ -31,6 +33,8 @@ var texts = map[string]messages{
 		title:           "Proofreader %s",
 		claude:          "Claude Code: %s",
 		noClaude:        "Claude Code was not found. Install it from https://code.claude.com/docs/en/setup and run the installer again, or pass --claude with its path.",
+		noTool:          "No AI was found: install Claude Code, Codex (ChatGPT), the Copilot CLI or the Antigravity CLI, sign in with your account and run the installer again.",
+		other:           "%s: %s",
 		subscription:    "Login: Claude subscription (%s)",
 		noLogin:         "Claude Code is not signed in. Run claude in a terminal and sign in with your Claude account (Pro or Max); there is no need to install again.",
 		apiLogin:        "Claude Code is signed in another way (%s). Proofreader only uses a Claude subscription: run claude, use /login and sign in with your Claude account.",

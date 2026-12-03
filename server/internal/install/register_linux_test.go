@@ -112,8 +112,17 @@ func TestUninstallLeavesNothingBehind(t *testing.T) {
 	}
 }
 
+func noOtherTools(t *testing.T) {
+	t.Helper()
+	t.Setenv("PATH", t.TempDir())
+	saved := toolPaths
+	toolPaths = func(string, string) []string { return nil }
+	t.Cleanup(func() { toolPaths = saved })
+}
+
 func TestInstallFailsWithoutClaudeCode(t *testing.T) {
 	layout, self := linuxHome(t)
+	noOtherTools(t)
 	if err := os.Remove(filepath.Join(layout.Home, ".local", "bin", "claude")); err != nil {
 		t.Fatalf("remove fake claude: %v", err)
 	}
@@ -125,4 +134,30 @@ func TestInstallFailsWithoutClaudeCode(t *testing.T) {
 func statErr(path string) error {
 	_, err := os.Stat(path)
 	return err
+}
+
+func TestInstallRecordsAnotherAIWhenClaudeCodeIsMissing(t *testing.T) {
+	layout, self := linuxHome(t)
+	noOtherTools(t)
+	if err := os.Remove(filepath.Join(layout.Home, ".local", "bin", "claude")); err != nil {
+		t.Fatalf("remove fake claude: %v", err)
+	}
+	bin := t.TempDir()
+	codex := filepath.Join(bin, "codex")
+	if err := os.WriteFile(codex, []byte("#!/bin/sh\necho 'codex-cli 0.166.0'\n"), 0o755); err != nil {
+		t.Fatalf("write fake codex: %v", err)
+	}
+	shim := filepath.Join(bin, "copilot")
+	if err := os.WriteFile(shim, []byte("#!/bin/sh\necho 'GitHub Copilot CLI was not found.'\n"), 0o755); err != nil {
+		t.Fatalf("write editor shim: %v", err)
+	}
+	t.Setenv("PATH", bin)
+	report, err := Install(layout, self, Options{})
+	if err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	cfg, err := layout.LoadConfig()
+	if err != nil || cfg.Codex != codex || cfg.Claude != "" || cfg.Copilot != "" || report.Others["codex"] != codex {
+		t.Fatalf("config %+v (%v), report %+v", cfg, err, report)
+	}
 }

@@ -20,7 +20,10 @@ func TestPipelineChecksAParagraphWithAWaitingProcess(t *testing.T) {
 	if err := os.WriteFile(stub, []byte(script), 0o755); err != nil {
 		t.Fatalf("write stub: %v", err)
 	}
-	pipeline := New(Options{Binary: stub, Model: "haiku", Dir: dir, Env: []string{"PATH=/usr/bin:/bin"}, ChecksPerHour: 10, Warm: 1})
+	pipeline, err := New(Options{Binary: stub, Model: "haiku", Dir: dir, Env: []string{"PATH=/usr/bin:/bin"}, ChecksPerHour: 10, Warm: 1})
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	stopped := make(chan struct{})
 	go func() { pipeline.Run(ctx); close(stopped) }()

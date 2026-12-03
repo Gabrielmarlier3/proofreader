@@ -196,3 +196,35 @@ func TestHostForgetsASentenceTheExtensionTurnedDown(t *testing.T) {
 		t.Fatalf("service got %v", service.locales)
 	}
 }
+
+func TestEachCheckGoesToTheBackendItNamesAndAMissingOneSaysSo(t *testing.T) {
+	codex := &fake{}
+	inR, inW := io.Pipe()
+	outR, outW := io.Pipe()
+	h := &Host{
+		For: func(backend string) Checker {
+			if backend == "codex" {
+				return codex
+			}
+			return nil
+		},
+		Status:       func() any { return nil },
+		CheckTimeout: 5 * time.Second,
+		Unavailable:  "not_configured",
+	}
+	s := &session{t: t, in: nativemsg.NewWriter(inW), inPipe: inW, out: outR, stopped: make(chan error, 1)}
+	go func() { s.stopped <- h.Serve(inR, outW); outW.Close() }()
+	s.send(map[string]any{"id": "1", "type": "check", "paragraphs": []string{"amanha cedo"}, "locale": "pt-BR", "backend": "codex"})
+	if got := s.receive(); got["ok"] != true {
+		t.Fatalf("check on codex: %v", got)
+	}
+	s.send(map[string]any{"id": "2", "type": "check", "paragraphs": []string{"amanha cedo"}, "locale": "pt-BR", "backend": "copilot"})
+	if got := s.receive(); got["error"] != "backend_missing" {
+		t.Fatalf("check on a missing backend: %v", got)
+	}
+	if len(codex.locales) != 1 {
+		t.Fatalf("codex got %v", codex.locales)
+	}
+	s.inPipe.Close()
+	<-s.stopped
+}

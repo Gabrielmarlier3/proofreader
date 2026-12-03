@@ -11,7 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"proofreader/internal/backend"
 	"proofreader/internal/check"
+	"proofreader/internal/codex"
 )
 
 type known struct {
@@ -62,6 +64,13 @@ var sentences = []struct {
 
 func liveOptions(t *testing.T) Options {
 	t.Helper()
+	if os.Getenv("LIVE_AI_BACKEND") == backend.Codex {
+		binary, model := os.Getenv("LIVE_CODEX_BINARY"), os.Getenv("LIVE_CODEX_MODEL")
+		if binary == "" || model == "" {
+			t.Fatal("LIVE_CODEX_BINARY and LIVE_CODEX_MODEL are required")
+		}
+		return Options{Backend: backend.Codex, Binary: binary, Model: model, Dir: t.TempDir(), Env: codex.SessionEnv(os.Environ()), ChecksPerHour: 1000}
+	}
 	binary, model, home, login := os.Getenv("LIVE_CLAUDE_BINARY"), os.Getenv("LIVE_CLAUDE_MODEL"), os.Getenv("LIVE_CLAUDE_HOME"), os.Getenv("LIVE_CLAUDE_CONFIG_DIR")
 	if binary == "" || model == "" || home == "" || login == "" {
 		t.Fatal("LIVE_CLAUDE_BINARY, LIVE_CLAUDE_MODEL, LIVE_CLAUDE_HOME and LIVE_CLAUDE_CONFIG_DIR are required")
@@ -84,7 +93,10 @@ func caught(want known, issues []check.Issue) bool {
 }
 
 func TestLiveFindsTheKnownErrorsAndLeavesCorrectSentencesAlone(t *testing.T) {
-	r := New(liveOptions(t))
+	r, err := New(liveOptions(t))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
 	ctx, stop := context.WithCancel(context.Background())
 	defer stop()
 	go r.Run(ctx)

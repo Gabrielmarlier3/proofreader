@@ -1,0 +1,239 @@
+{
+ "initialize": {
+  "userAgent": "proofreader/0.166.0",
+  "codexHome": "/home/person/.codex",
+  "platformFamily": "unix",
+  "platformOs": "linux"
+ },
+ "account": {
+  "account": {
+   "type": "chatgpt",
+   "email": "person@example.com",
+   "planType": "free",
+   "workspaceName": null
+  },
+  "requiresOpenaiAuth": true,
+  "workspaceRouting": {
+   "chatgptAccountId": "00000000-0000-7000-8000-000000000003",
+   "backendOrigin": "https://chatgpt.com",
+   "accountRoutingOverride": "NO_CONSTRAINT"
+  }
+ },
+ "thread": {
+  "thread": {
+   "id": "00000000-0000-7000-8000-000000000000",
+   "environments": [
+    {
+     "environmentId": "local",
+     "cwd": "/tmp/work",
+     "runtimeWorkspaceRoots": [
+      "/tmp/work"
+     ]
+    }
+   ],
+   "extra": null,
+   "sessionId": "00000000-0000-7000-8000-000000000000",
+   "forkedFromId": null,
+   "parentThreadId": null,
+   "preview": "",
+   "ephemeral": true,
+   "section": null,
+   "sectionEnteredAt": null,
+   "projectId": null,
+   "historyMode": "paginated",
+   "modelProvider": "openai",
+   "model": "gpt-6-luna",
+   "reasoningEffort": "medium",
+   "createdAt": 1796262620,
+   "updatedAt": 1796262620,
+   "recencyAt": 1796262620,
+   "status": {
+    "type": "idle"
+   },
+   "path": null,
+   "cwd": "/tmp/work",
+   "cliVersion": "0.166.0",
+   "originator": "proofreader",
+   "source": "vscode",
+   "canAcceptDirectInput": true,
+   "threadSource": null,
+   "agentNickname": null,
+   "agentRole": null,
+   "gitInfo": null,
+   "name": null,
+   "daybreakEnabled": null,
+   "turns": []
+  },
+  "model": "gpt-6-luna",
+  "modelProvider": "openai",
+  "serviceTier": null,
+  "disabledPluginIds": [],
+  "cwd": "/tmp/work",
+  "runtimeWorkspaceRoots": [
+   "/tmp/work"
+  ],
+  "instructionSources": [],
+  "approvalPolicy": "never",
+  "approvalsReviewer": "user",
+  "sandbox": {
+   "type": "readOnly",
+   "networkAccess": false
+  },
+  "activePermissionProfile": null,
+  "reasoningEffort": "medium",
+  "multiAgentMode": "explicitRequestOnly"
+ },
+ "turn": {
+  "turn": {
+   "id": "00000000-0000-7000-8000-000000000001",
+   "rootTurnId": "00000000-0000-7000-8000-000000000001",
+   "items": [],
+   "itemsView": "notLoaded",
+   "status": "inProgress",
+   "error": null,
+   "startedAt": null,
+   "completedAt": null,
+   "durationMs": null
+  }
+ },
+ "notifications": [
+  {
+   "method": "turn/started",
+   "params": {
+    "threadId": "00000000-0000-7000-8000-000000000000",
+    "turn": {
+     "id": "00000000-0000-7000-8000-000000000001",
+     "rootTurnId": "00000000-0000-7000-8000-000000000001",
+     "items": [],
+     "itemsView": "notLoaded",
+     "status": "inProgress",
+     "error": null,
+     "startedAt": 1796262620,
+     "completedAt": null,
+     "durationMs": null
+    }
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "userMessage",
+     "id": "00000000-0000-7000-8000-000000000002",
+     "clientId": null,
+     "content": [
+      {
+       "type": "text",
+       "text": "{\"reason_language\": \"Brazilian Portuguese\", \"paragraphs\": [\"Eu vou amanha na praia.\", \"Tudo certo por aqui.\"]}",
+       "text_elements": []
+      }
+     ],
+     "startedAtMs": 1796262621040,
+     "completedAtMs": 1796262621040
+    },
+    "threadId": "00000000-0000-7000-8000-000000000000",
+    "turnId": "00000000-0000-7000-8000-000000000001",
+    "completedAtMs": 1796262621040
+   }
+  },
+  {
+   "method": "item/completed",
+   "params": {
+    "item": {
+     "type": "agentMessage",
+     "id": "msg_0001",
+     "text": "{\"paragraphs\":[{\"index\":0,\"edits\":[{\"original\":\"amanha\",\"suggestion\":\"amanhã\",\"kind\":\"spelling\",\"reason\":\"A palavra exige acento agudo na última sílaba.\",\"always\":true}]},{\"index\":1,\"edits\":[]}]}",
+     "phase": "final_answer",
+     "memoryCitation": null,
+     "delivery": null,
+     "questions": null,
+     "startedAtMs": 1796262621752,
+     "completedAtMs": 1796262623050
+    },
+    "threadId": "00000000-0000-7000-8000-000000000000",
+    "turnId": "00000000-0000-7000-8000-000000000001",
+    "completedAtMs": 1796262623050
+   }
+  },
+  {
+   "method": "thread/tokenUsage/updated",
+   "params": {
+    "threadId": "00000000-0000-7000-8000-000000000000",
+    "turnId": "00000000-0000-7000-8000-000000000001",
+    "tokenUsage": {
+     "total": {
+      "totalTokens": 5962,
+      "inputTokens": 5894,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 68,
+      "reasoningOutputTokens": 0
+     },
+     "last": {
+      "totalTokens": 5962,
+      "inputTokens": 5894,
+      "cachedInputTokens": 0,
+      "cacheWriteInputTokens": 0,
+      "outputTokens": 68,
+      "reasoningOutputTokens": 0
+     },
+     "modelContextWindow": 258400
+    }
+   }
+  },
+  {
+   "method": "account/rateLimits/updated",
+   "params": {
+    "rateLimits": {
+     "limitId": "codex",
+     "limitName": null,
+     "normalModelSlug": null,
+     "primary": {
+      "usedPercent": 0,
+      "windowDurationMins": 43200,
+      "resetsAt": 1798854434
+     },
+     "secondary": null,
+     "credits": {
+      "hasCredits": false,
+      "unlimited": false,
+      "balance": null
+     },
+     "individualLimit": null,
+     "spendControlReached": null,
+     "planType": "free",
+     "rateLimitReachedType": null
+    }
+   }
+  },
+  {
+   "method": "turn/completed",
+   "params": {
+    "threadId": "00000000-0000-7000-8000-000000000000",
+    "turn": {
+     "id": "00000000-0000-7000-8000-000000000001",
+     "rootTurnId": "00000000-0000-7000-8000-000000000001",
+     "items": [
+      {
+       "type": "agentMessage",
+       "id": "msg_0001",
+       "text": "{\"paragraphs\":[{\"index\":0,\"edits\":[{\"original\":\"amanha\",\"suggestion\":\"amanhã\",\"kind\":\"spelling\",\"reason\":\"A palavra exige acento agudo na última sílaba.\",\"always\":true}]},{\"index\":1,\"edits\":[]}]}",
+       "phase": "final_answer",
+       "memoryCitation": null,
+       "delivery": null,
+       "questions": null,
+       "startedAtMs": 1796262621752,
+       "completedAtMs": 1796262623050
+      }
+     ],
+     "itemsView": "summary",
+     "status": "completed",
+     "error": null,
+     "startedAt": 1796262620,
+     "completedAt": 1796262623,
+     "durationMs": 2874
+    }
+   }
+  }
+ ]
+}

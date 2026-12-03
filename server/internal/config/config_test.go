@@ -27,7 +27,7 @@ func TestLoadReadsEveryKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	want := Config{Port: "8080", AccessKeyFile: "/run/secrets/access_key", ClaudeBinary: "/usr/local/bin/claude", ClaudeModel: "haiku", ClaudeTokenFile: "/run/secrets/token", ClaudeHome: "/home/app", ChecksPerHour: 300, WarmProcesses: 1}
+	want := Config{Port: "8080", AccessKeyFile: "/run/secrets/access_key", Backend: "claude", ClaudeBinary: "/usr/local/bin/claude", ClaudeModel: "haiku", ClaudeTokenFile: "/run/secrets/token", ClaudeHome: "/home/app", ChecksPerHour: 300, WarmProcesses: 1}
 	if cfg != want {
 		t.Fatalf("config = %+v, want %+v", cfg, want)
 	}
@@ -58,5 +58,31 @@ func TestLoadFailsOnAMissingOrInvalidKey(t *testing.T) {
 				t.Fatalf("Load returned %v, want an error about %q", err, c.want)
 			}
 		})
+	}
+}
+
+func TestLoadReadsTheKeysOfCodexAndDefaultsItsModel(t *testing.T) {
+	setAll(t)
+	t.Setenv("AI_BACKEND", "codex")
+	t.Setenv("CODEX_BINARY", "/usr/local/bin/codex")
+	t.Setenv("CODEX_HOME", "/home/app/.codex")
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if cfg.Backend != "codex" || cfg.CodexBinary != "/usr/local/bin/codex" || cfg.CodexHome != "/home/app/.codex" || cfg.CodexModel != "gpt-6-luna" {
+		t.Fatalf("config = %+v", cfg)
+	}
+	t.Setenv("CODEX_HOME", "")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "CODEX_HOME is required") {
+		t.Fatalf("Load without CODEX_HOME returned %v", err)
+	}
+}
+
+func TestLoadRefusesABackendAServerCannotRun(t *testing.T) {
+	setAll(t)
+	t.Setenv("AI_BACKEND", "antigravity")
+	if _, err := Load(); err == nil || !strings.Contains(err.Error(), "AI_BACKEND must be") {
+		t.Fatalf("Load returned %v", err)
 	}
 }

@@ -170,3 +170,14 @@ func TestCountsTheAnswersOfTheLastDays(t *testing.T) {
 		t.Fatalf("answers %d, %d", memory, model)
 	}
 }
+
+func TestAWordLeftAloneIsBlockedOnlyInItsOwnList(t *testing.T) {
+	s, _ := open(t)
+	for i := range 3 {
+		s.Learn("pt-BR", fmt.Sprintf("sentence-%d", i), []Edit{amanha}, nil)
+	}
+	s.Learn("codex/v2/pt-BR", "other", nil, []string{"amanha"})
+	if words, _ := s.Words("pt-BR"); words["amanha"].Suggestion != "amanhã" {
+		t.Fatalf("a word left alone in another list was blocked here: %+v", words)
+	}
+}

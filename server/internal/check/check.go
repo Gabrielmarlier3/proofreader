@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf16"
 
-	"proofreader/internal/agent"
+	"proofreader/internal/backend"
 	"proofreader/internal/memory"
 )
 
@@ -51,6 +51,7 @@ type Service struct {
 	Now           func() time.Time
 	Memory        *memory.Store
 	Version       string
+	WordList      string
 	Later         func(func())
 
 	mu      sync.Mutex
@@ -120,7 +121,7 @@ func (s *Service) ask(ctx context.Context, language string, paragraphs []string)
 		return nil, err
 	}
 	raw, err := s.Checker.Check(ctx, input)
-	if errors.Is(err, agent.ErrBilling) {
+	if errors.Is(err, backend.ErrBilling) {
 		s.mu.Lock()
 		s.blocked = true
 		s.mu.Unlock()

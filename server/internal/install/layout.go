@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"proofreader/internal/backend"
 )
 
 // HostName is the native messaging name the extension connects to.
@@ -26,10 +27,28 @@ type Layout struct {
 	Memory        string
 }
 
-// Config is what install records for the native host to start claude.
+// Config is what install records for the native host: where each backend it found lives.
 type Config struct {
-	Claude    string `json:"claude"`
-	ConfigDir string `json:"claude_config_dir,omitempty"`
+	Claude      string `json:"claude,omitempty"`
+	ConfigDir   string `json:"claude_config_dir,omitempty"`
+	Codex       string `json:"codex,omitempty"`
+	Copilot     string `json:"copilot,omitempty"`
+	Antigravity string `json:"antigravity,omitempty"`
+}
+
+// Binary returns where the backend named lives, or "" when install did not find it.
+func (c Config) Binary(name string) string {
+	switch name {
+	case backend.Claude:
+		return c.Claude
+	case backend.Codex:
+		return c.Codex
+	case backend.Copilot:
+		return c.Copilot
+	case backend.Antigravity:
+		return c.Antigravity
+	}
+	return ""
 }
 
 var ErrNotInstalled = errors.New("install: the native host is not installed")
@@ -44,7 +63,7 @@ func (l Layout) LoadConfig() (Config, error) {
 		return Config{}, fmt.Errorf("install: read %s: %w", l.Config, err)
 	}
 	var cfg Config
-	if err := json.Unmarshal(data, &cfg); err != nil || cfg.Claude == "" {
+	if err := json.Unmarshal(data, &cfg); err != nil || (cfg.Claude == "" && cfg.Codex == "" && cfg.Copilot == "" && cfg.Antigravity == "") {
 		return Config{}, fmt.Errorf("install: %s is not a valid configuration", l.Config)
 	}
 	return cfg, nil

@@ -23,6 +23,7 @@ type Checker interface {
 
 type Host struct {
 	Service      Checker
+	For          func(backend string) Checker
 	Status       func() any
 	CheckTimeout time.Duration
 	Unavailable  string
@@ -34,6 +35,7 @@ type request struct {
 	Paragraphs []string `json:"paragraphs"`
 	Locale     string   `json:"locale"`
 	Original   string   `json:"original"`
+	Backend    string   `json:"backend"`
 }
 
 type reply struct {
@@ -79,8 +81,9 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 		case "status":
 			send(reply{ID: req.ID, OK: true, Status: h.Status()})
 		case "forget":
-			if h.Service == nil {
-				send(reply{ID: req.ID, Error: h.Unavailable})
+			service := h.service(req.Backend)
+			if service == nil {
+				send(reply{ID: req.ID, Error: h.missing(req.Backend)})
 				continue
 			}
 			locale, err := check.Validate(req.Paragraphs, req.Locale)
@@ -88,7 +91,7 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 				send(reply{ID: req.ID, Error: "invalid_request"})
 				continue
 			}
-			if err := h.Service.Forget(req.Paragraphs[0], locale, req.Original); err != nil {
+			if err := service.Forget(req.Paragraphs[0], locale, req.Original); err != nil {
 				send(reply{ID: req.ID, Error: check.Describe(err).Code})
 				continue
 			}
@@ -100,8 +103,9 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 			}
 			mu.Unlock()
 		case "check":
-			if h.Service == nil {
-				send(reply{ID: req.ID, Error: h.Unavailable})
+			service := h.service(req.Backend)
+			if service == nil {
+				send(reply{ID: req.ID, Error: h.missing(req.Backend)})
 				continue
 			}
 			locale, err := check.Validate(req.Paragraphs, req.Locale)
@@ -122,7 +126,7 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 					mu.Unlock()
 					cancel()
 				}()
-				result, err := h.Service.Check(ctx, req.Paragraphs, locale)
+				result, err := service.Check(ctx, req.Paragraphs, locale)
 				if err != nil {
 					failure := check.Describe(err)
 					send(reply{ID: req.ID, Error: failure.Code, ResetsAt: failure.ResetsAt})
@@ -134,4 +138,19 @@ func (h *Host) Serve(in io.Reader, out io.Writer) error {
 			send(reply{ID: req.ID, Error: "invalid_request"})
 		}
 	}
+}
+
+// service is the checker of the backend a message names, or of the only one when the host has a single one.
+func (h *Host) service(backend string) Checker {
+	if h.For != nil {
+		return h.For(backend)
+	}
+	return h.Service
+}
+
+func (h *Host) missing(backend string) string {
+	if h.For != nil && backend != "" {
+		return "backend_missing"
+	}
+	return h.Unavailable
 }

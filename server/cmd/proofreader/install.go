@@ -49,6 +49,21 @@ func (p printer) login(login *install.Login) {
 	}
 }
 
+// found lists the AIs install recorded, with the sign-in of Claude Code when it is one of them.
+func (p printer) found(report install.Report) {
+	if report.Claude != "" {
+		p.linef("ok", p.text.claude, report.Claude)
+		p.login(report.Login)
+	}
+	for _, name := range []string{"codex", "copilot", "antigravity"} {
+		if binary := report.Others[name]; binary != "" {
+			p.linef("ok", p.text.other, toolNames[name], binary)
+		}
+	}
+}
+
+var toolNames = map[string]string{"codex": "Codex (ChatGPT)", "copilot": "Copilot CLI", "antigravity": "Antigravity CLI (Gemini)"}
+
 func (p printer) browsers(report install.Report) {
 	if len(report.Browsers) == 0 {
 		p.line("!", p.text.noBrowsers)
@@ -89,15 +104,18 @@ func runInstall(args []string) error {
 	p.note(p.text.title, version)
 	report, err := install.Install(layout, self, install.Options{Claude: *claude, ConfigDir: *configDir, Version: version})
 	if errors.Is(err, install.ErrClaudeNotFound) {
-		p.line("x", p.text.noClaude)
+		if *claude != "" {
+			p.line("x", p.text.noClaude)
+		} else {
+			p.line("x", p.text.noTool)
+		}
 		return shownError{err}
 	}
 	if err != nil {
 		p.linef("x", p.text.failed, err)
 		return shownError{err}
 	}
-	p.linef("ok", p.text.claude, report.Claude)
-	p.login(report.Login)
+	p.found(report)
 	p.linef("ok", p.text.placed, report.Binary)
 	p.browsers(report)
 	p.note("%s\n%s", p.text.next, p.text.reload)
@@ -148,8 +166,7 @@ func runStatus() error {
 		p.linef("x", p.text.failed, err)
 		return shownError{err}
 	}
-	p.linef("ok", p.text.claude, report.Claude)
-	p.login(report.Login)
+	p.found(report)
 	p.browsers(report)
 	return nil
 }

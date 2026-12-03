@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"proofreader/internal/agent"
+	"proofreader/internal/backend"
 )
 
 var batch = []string{
@@ -176,9 +176,9 @@ func TestCheckRefusesChecksBeyondTheHourlyCap(t *testing.T) {
 }
 
 func TestCheckRefusesEveryCheckAfterClaudeRanOutsideTheSubscription(t *testing.T) {
-	r := &recorder{err: fmt.Errorf("%w: key source %q", agent.ErrBilling, "ANTHROPIC_API_KEY")}
+	r := &recorder{err: fmt.Errorf("%w: key source %q", backend.ErrBilling, "ANTHROPIC_API_KEY")}
 	s := &Service{Checker: r, ChecksPerHour: 10, Now: time.Now}
-	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); !errors.Is(err, ErrBlocked) || !errors.Is(err, agent.ErrBilling) {
+	if _, err := s.Check(context.Background(), []string{"x"}, "pt-BR"); !errors.Is(err, ErrBlocked) || !errors.Is(err, backend.ErrBilling) {
 		t.Fatalf("Check returned %v, want ErrBlocked carrying ErrBilling", err)
 	}
 	r.err = nil

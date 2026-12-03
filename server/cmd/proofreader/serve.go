@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"proofreader/internal/agent"
+	"proofreader/internal/backend"
 	"proofreader/internal/config"
 	"proofreader/internal/memory"
 	"proofreader/internal/runner"
@@ -58,10 +59,6 @@ func serve() (err error) {
 	if err != nil {
 		return err
 	}
-	token, err := readSecret(cfg.ClaudeTokenFile, "the subscription token")
-	if err != nil {
-		return err
-	}
 	accessKey, err := readSecret(cfg.AccessKeyFile, "the access key")
 	if err != nil {
 		return err
@@ -69,9 +66,9 @@ func serve() (err error) {
 	if len(accessKey) < minAccessKey {
 		return fmt.Errorf("main: the access key must have at least %d characters", minAccessKey)
 	}
-	workDir := filepath.Join(cfg.ClaudeHome, "work")
-	if err := os.MkdirAll(workDir, 0o700); err != nil {
-		return fmt.Errorf("main: create the working directory of claude: %w", err)
+	options, err := serverOptions(cfg)
+	if err != nil {
+		return err
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -88,21 +85,13 @@ func serve() (err error) {
 		defer remembered.Close()
 	}
 
-	pipeline := runner.New(runner.Options{
-		Binary: cfg.ClaudeBinary,
-		Model:  cfg.ClaudeModel,
-		Dir:    workDir,
-		Env: append([]string{
-			"PATH=/usr/local/bin:/usr/bin:/bin",
-			"HOME=" + cfg.ClaudeHome,
-			"SHELL=/bin/sh",
-			"CLAUDE_CONFIG_DIR=" + filepath.Join(cfg.ClaudeHome, ".claude"),
-			"CLAUDE_CODE_OAUTH_TOKEN=" + token,
-		}, agent.Quiet...),
-		ChecksPerHour: cfg.ChecksPerHour,
-		Warm:          cfg.WarmProcesses,
-		Memory:        remembered,
-	})
+	options.ChecksPerHour = cfg.ChecksPerHour
+	options.Warm = cfg.WarmProcesses
+	options.Memory = remembered
+	pipeline, err := runner.New(options)
+	if err != nil {
+		return err
+	}
 	server := &web.Server{
 		AccessKey:    accessKey,
 		Service:      pipeline.Service,
@@ -131,7 +120,7 @@ func serve() (err error) {
 		defer close(poolStopped)
 		pipeline.Run(poolCtx)
 	})
-	slog.Info("proofreader is ready", "port", cfg.Port, "model", cfg.ClaudeModel, "warm_processes", cfg.WarmProcesses, "memory", remembered != nil)
+	slog.Info("proofreader is ready", "port", cfg.Port, "backend", options.Backend, "model", options.Model, "warm_processes", cfg.WarmProcesses, "memory", remembered != nil)
 
 	select {
 	case err := <-serverStopped:
@@ -152,6 +141,44 @@ func serve() (err error) {
 	}
 	slog.Info("proofreader stopped after finishing the running checks")
 	return nil
+}
+
+// serverOptions lists, by hand, everything the backend of the server gets: its binary, model, an empty working directory and the environment.
+func serverOptions(cfg config.Config) (runner.Options, error) {
+	home := cfg.ClaudeHome
+	if cfg.Backend == backend.Codex {
+		home = cfg.CodexHome
+	}
+	workDir := filepath.Join(home, "work")
+	if err := os.MkdirAll(workDir, 0o700); err != nil {
+		return runner.Options{}, fmt.Errorf("main: create the working directory of %s: %w", cfg.Backend, err)
+	}
+	if cfg.Backend == backend.Codex {
+		return runner.Options{
+			Backend: backend.Codex,
+			Binary:  cfg.CodexBinary,
+			Model:   cfg.CodexModel,
+			Dir:     workDir,
+			Env:     []string{"PATH=/usr/local/bin:/usr/bin:/bin", "HOME=" + cfg.CodexHome, "SHELL=/bin/sh", "CODEX_HOME=" + cfg.CodexHome},
+		}, nil
+	}
+	token, err := readSecret(cfg.ClaudeTokenFile, "the subscription token")
+	if err != nil {
+		return runner.Options{}, err
+	}
+	return runner.Options{
+		Backend: backend.Claude,
+		Binary:  cfg.ClaudeBinary,
+		Model:   cfg.ClaudeModel,
+		Dir:     workDir,
+		Env: append([]string{
+			"PATH=/usr/local/bin:/usr/bin:/bin",
+			"HOME=" + cfg.ClaudeHome,
+			"SHELL=/bin/sh",
+			"CLAUDE_CONFIG_DIR=" + filepath.Join(cfg.ClaudeHome, ".claude"),
+			"CLAUDE_CODE_OAUTH_TOKEN=" + token,
+		}, agent.Quiet...),
+	}, nil
 }
 
 func readSecret(path, what string) (string, error) {

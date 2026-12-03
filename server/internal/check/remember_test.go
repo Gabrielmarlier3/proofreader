@@ -186,3 +186,18 @@ func TestCleanFixesListedWordsButNotInsideAddresses(t *testing.T) {
 		}
 	}
 }
+
+func TestEachBackendLearnsAndUsesAWordListOfItsOwn(t *testing.T) {
+	a := &answering{answers: map[string][]memory.Edit{}}
+	claude, _ := remembering(t, a, 100)
+	other := &Service{Checker: a, ChecksPerHour: 100, Now: time.Now, Memory: claude.Memory, Version: "v2", WordList: "codex/v2", Later: func(f func()) { f() }}
+	for i := range 3 {
+		claude.Memory.Learn("pt-BR", fmt.Sprintf("sentence-%d", i), []memory.Edit{fixAmanha}, nil)
+	}
+	if words, _ := claude.Memory.Words(claude.list("pt-BR")); words["amanha"].Suggestion != "amanhã" {
+		t.Fatalf("claude lost the list it always had: %+v", words)
+	}
+	if words, _ := other.Memory.Words(other.list("pt-BR")); len(words) != 0 {
+		t.Fatalf("another backend used claude's words: %+v", words)
+	}
+}
