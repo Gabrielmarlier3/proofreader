@@ -1,12 +1,14 @@
-# Proofreader
+# Quindim
 
 [English](README.md) · **Português**
 
-O Proofreader confere o que você digita no navegador e aponta erros de ortografia, gramática e pontuação, cada um com uma explicação curta. Ele roda na assinatura de IA que você já paga, pela ferramenta de linha de comando da própria empresa, então não tem chave de API para pagar: Claude, ChatGPT ou o Antigravity do Google (experimental). Funciona em português do Brasil e em inglês.
+O Quindim confere o que você digita no navegador e aponta erros de ortografia, gramática e pontuação, cada um com uma explicação curta. Ele roda na assinatura de IA que você já paga, pela ferramenta de linha de comando da própria empresa, então não tem chave de API para pagar: Claude, ChatGPT ou o Antigravity do Google (experimental). Funciona em português do Brasil e em inglês.
 
 <p align="center"><img src="docs/images/pt-BR/hero.png" width="784" alt="Um e-mail sendo escrito, com erros sublinhados e um cartão sugerindo “às” no lugar de “as”"></p>
 
 Vermelho é ortografia, laranja é gramática, verde-azulado é pontuação. Clique na palavra sublinhada para ver a correção e o porquê. A ortografia também pode ser corrigida sozinha enquanto você digita; essas palavras ganham um tracejado verde.
+
+O nome vem do Quindim, o rinoceronte que guia a turma pela gramática em *Emília no País da Gramática*, de Monteiro Lobato, publicado em 1934 e hoje em domínio público.
 
 ## O que você precisa
 
@@ -31,13 +33,13 @@ Instale a ferramenta da sua IA pela tabela acima, abra um terminal e entre com a
 
 ### 2. O ajudante
 
-Uma extensão de navegador não consegue usar a sua assinatura de IA sozinha, então um programinha no seu computador faz isso por ela. Ele acha todas as ferramentas da tabela que você tiver. Baixe na [última versão](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
+Uma extensão de navegador não consegue usar a sua assinatura de IA sozinha, então um programinha no seu computador faz isso por ela. Ele acha todas as ferramentas da tabela que você tiver. Baixe na [última versão](https://github.com/Gabrielmarlier3/quindim/releases/latest):
 
-- **Windows:** baixe o [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) e abra. O arquivo ainda não é assinado, então o Windows pode dizer que protegeu o computador: clique em *Mais informações* e depois em *Executar assim mesmo*.
+- **Windows:** baixe o [`quindim-windows-amd64.exe`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-windows-amd64.exe) e abra. O arquivo ainda não é assinado, então o Windows pode dizer que protegeu o computador: clique em *Mais informações* e depois em *Executar assim mesmo*.
 - **Linux:** cole isto num terminal:
 
   ```
-  curl -fsSL https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/install.sh | sh
+  curl -fsSL https://github.com/Gabrielmarlier3/quindim/releases/latest/download/install.sh | sh
   ```
 
 Navegadores instalados como Flatpak ou Snap não conseguem abrir o ajudante; o instalador avisa se encontrar um. [Mais sobre o ajudante](docs/helper.md) (em inglês).
@@ -46,30 +48,30 @@ Navegadores instalados como Flatpak ou Snap não conseguem abrir o ajudante; o i
 
 Ela ainda não está na Chrome Web Store, então você carrega pelo modo do desenvolvedor. Leva um minuto.
 
-1. Baixe o [`proofreader-extension.zip`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-extension.zip) e descompacte numa pasta que vai ficar onde está. O navegador carrega a extensão dessa pasta, então não apague depois.
+1. Baixe o [`quindim-extension.zip`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-extension.zip) e descompacte numa pasta que vai ficar onde está. O navegador carrega a extensão dessa pasta, então não apague depois.
 
-   <img src="docs/images/release-extension.png" alt="A página da versão, com o proofreader-extension.zip destacado na lista de arquivos">
+   <img src="docs/images/release-extension.png" alt="A página da versão, com o quindim-extension.zip destacado na lista de arquivos">
 
 2. Digite `chrome://extensions` na barra de endereço (`edge://extensions` no Edge, `brave://extensions` no Brave).
 3. Ligue o **Modo do desenvolvedor** (1), clique em **Carregar sem compactação** (2) e escolha a pasta que você descompactou, a que tem o `manifest.json` dentro.
 
    <img src="docs/images/pt-BR/developer-mode.png" alt="A página de extensões, com a chave Modo do desenvolvedor e o botão Carregar sem compactação marcados como 1 e 2">
 
-   O Proofreader aparece na lista:
+   O Quindim aparece na lista:
 
-   <img src="docs/images/pt-BR/loaded.png" width="448" alt="O cartão do Proofreader na página de extensões, ligado">
+   <img src="docs/images/pt-BR/loaded.png" width="448" alt="O cartão do Quindim na página de extensões, ligado">
 
-4. Clique na peça de quebra-cabeça ao lado da barra de endereço e fixe o Proofreader, para o botão dele ficar à vista.
+4. Clique na peça de quebra-cabeça ao lado da barra de endereço e fixe o Quindim, para o botão dele ficar à vista.
 
-   <img src="docs/images/pt-BR/pin.png" width="370" alt="O menu de extensões, com o alfinete ao lado do Proofreader destacado">
+   <img src="docs/images/pt-BR/pin.png" width="370" alt="O menu de extensões, com o alfinete ao lado do Quindim destacado">
 
-5. Clique no botão do Proofreader. Quando aparecer **Pronto para corrigir**, acabou. Recarregue as abas que já estavam abertas.
+5. Clique no botão do Quindim. Quando aparecer **Pronto para corrigir**, acabou. Recarregue as abas que já estavam abertas.
 
-   <img src="docs/images/pt-BR/popup-ready.png" width="460" alt="O botão do Proofreader aberto, mostrando Pronto para corrigir">
+   <img src="docs/images/pt-BR/popup-ready.png" width="460" alt="O botão do Quindim aberto, mostrando Pronto para corrigir">
 
 Se ele disser que falta o ajudante, volte ao passo 2. Com mais de uma IA no computador, escolha ali mesmo qual responde:
 
-   <img src="docs/images/pt-BR/popup-ai.png" width="460" alt="O botão do Proofreader com a lista de IAs em Este computador, no Codex (ChatGPT)">
+   <img src="docs/images/pt-BR/popup-ai.png" width="460" alt="O botão do Quindim com a lista de IAs em Este computador, no Codex (ChatGPT)">
 
 ## Como usar
 
@@ -79,9 +81,9 @@ Se ele disser que falta o ajudante, volte ao passo 2. Com mais de uma IA no comp
 
   <img src="docs/images/pt-BR/list.png" width="640" alt="A lista de correções ao lado do e-mail, com filtros por tipo e o botão Aplicar todas">
 
-- Quer que a ortografia se corrija sozinha? Ligue **Corrigir ortografia sozinho** no botão do Proofreader. Acentos e palavras escritas errado entram direto no texto e ganham um tracejado verde. Passe o mouse em cima para ver o que mudou e, se tinha escrito assim de propósito, clique em **Desfazer**. Gramática e pontuação continuam esperando por você.
+- Quer que a ortografia se corrija sozinha? Ligue **Corrigir ortografia sozinho** no botão do Quindim. Acentos e palavras escritas errado entram direto no texto e ganham um tracejado verde. Passe o mouse em cima para ver o que mudou e, se tinha escrito assim de propósito, clique em **Desfazer**. Gramática e pontuação continuam esperando por você.
 
-  <img src="docs/images/pt-BR/popup-auto-fix.png" width="460" alt="A chave Corrigir ortografia sozinho no botão do Proofreader">
+  <img src="docs/images/pt-BR/popup-auto-fix.png" width="460" alt="A chave Corrigir ortografia sozinho no botão do Quindim">
 
   <img src="docs/images/pt-BR/autofix.png" width="784" alt="“amanhã” corrigido sozinho, com um cartão oferecendo Manter e Desfazer">
 
@@ -96,17 +98,17 @@ O app de Android mostra uma bolinha com o número de erros ao lado do campo em q
   <img src="docs/images/pt-BR/phone-panel.png" width="360" align="top" alt="O painel da bolinha mostrando um erro, com Aplicar, Ignorar e Corrigir todos os 8">
 </p>
 
-Celular não roda essas ferramentas, então o app precisa de **um servidor seu** rodando o `proofreader serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
+Celular não roda essas ferramentas, então o app precisa de **um servidor seu** rodando o `quindim serve`: um computador em casa ou um servidor pequeno na nuvem, alcançado pela sua rede ou por uma VPN como a Tailscale. [Como montar o servidor](docs/server.md) (em inglês).
 
-1. No celular, baixe o [`proofreader-android.apk`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
-2. Abra o Proofreader, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
+1. No celular, baixe o [`quindim-android.apk`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-android.apk) e abra. O Android pede para permitir instalações pelo navegador. Se o Play Protect avisar que o app é desconhecido, instale mesmo assim.
+2. Abra o Quindim, coloque o endereço e a chave de acesso do seu servidor, toque em **Testar** e depois em **Salvar**.
 
    <img src="docs/images/pt-BR/phone-settings.png" width="360" alt="A configuração de servidor do app, com um endereço de exemplo">
 
 3. Toque em **Permitir em segundo plano**, para ele continuar conferindo enquanto você usa outros apps.
-4. Ligue a bolinha: toque em **Abrir Acessibilidade**, depois em Proofreader em *Apps instalados* (ou *Serviços instalados*), e ative. No Android 13 em diante, se a chave estiver cinza, abra as informações do app, toque em ⋮, escolha **Permitir configurações restritas** e tente de novo.
+4. Ligue a bolinha: toque em **Abrir Acessibilidade**, depois em Quindim em *Apps instalados* (ou *Serviços instalados*), e ative. No Android 13 em diante, se a chave estiver cinza, abra as informações do app, toque em ⋮, escolha **Permitir configurações restritas** e tente de novo.
 
-   <img src="docs/images/pt-BR/phone-accessibility.png" width="360" alt="A página de acessibilidade do Android para o Proofreader, ativada">
+   <img src="docs/images/pt-BR/phone-accessibility.png" width="360" alt="A página de acessibilidade do Android para o Quindim, ativada">
 
 5. Reinicie o celular uma vez.
 
@@ -114,7 +116,7 @@ O app também pode ser o corretor ortográfico do celular e corrigir um trecho s
 
 ## Perguntas
 
-**Custa alguma coisa?** Nada a mais. Ele usa a sua assinatura, como a ferramenta da própria IA, e conta nos mesmos limites de uso. O Proofreader se recusa a fazer uma conferência que cobraria uma chave de API ou créditos que você comprou.
+**Custa alguma coisa?** Nada a mais. Ele usa a sua assinatura, como a ferramenta da própria IA, e conta nos mesmos limites de uso. O Quindim se recusa a fazer uma conferência que cobraria uma chave de API ou créditos que você comprou.
 
 **Qual IA é melhor?** No nosso teste de 40 erros conhecidos, o Claude Sonnet e o Antigravity do Google acharam os 40, o ChatGPT (Codex) 39 e o Claude Haiku de 36 a 38. O Codex leva uns 4 s por conferência, o Antigravity uns 8 s. O GitHub Copilot vem a seguir; a Perplexity não tem como usar a assinatura fora dos apps dela.
 

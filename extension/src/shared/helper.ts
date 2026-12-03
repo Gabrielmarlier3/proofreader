@@ -2,7 +2,7 @@ import { t } from "./i18n";
 import { describe, titleOf } from "./settings";
 import type { BackendState, CheckError, Connection, HelperStatus, Status } from "./types";
 
-export const sourcePage = "https://github.com/Gabrielmarlier3/proofreader";
+export const sourcePage = "https://github.com/Gabrielmarlier3/quindim";
 export const releasePage = `${sourcePage}/releases/latest`;
 
 export interface HelperReply {
@@ -71,8 +71,8 @@ export function localOf(reply: HelperReply, wanted = ""): Local {
 export function downloads(platform: { os: string; arch: string } | null): { windows: string; linux: string; primary: "windows" | "linux" } {
   const arm = platform?.arch === "arm64";
   return {
-    windows: `${releasePage}/download/proofreader-windows-${arm && platform?.os === "win" ? "arm64" : "amd64"}.exe`,
-    linux: `${releasePage}/download/proofreader-linux-${arm && platform?.os === "linux" ? "arm64" : "amd64"}.tar.gz`,
+    windows: `${releasePage}/download/quindim-windows-${arm && platform?.os === "win" ? "arm64" : "amd64"}.exe`,
+    linux: `${releasePage}/download/quindim-linux-${arm && platform?.os === "linux" ? "arm64" : "amd64"}.tar.gz`,
     primary: platform?.os === "linux" ? "linux" : "windows",
   };
 }

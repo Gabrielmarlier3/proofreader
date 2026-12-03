@@ -3,20 +3,20 @@
 macOS is not supported yet.
 
 1. **The tool of your AI**, signed in with your account: Claude Code (Pro or Max, https://code.claude.com/docs/en/setup, `claude` then `/login`), Codex for ChatGPT (`npm i -g @openai/codex`, then `codex login`) or the Antigravity CLI for Google (https://antigravity.google/docs/install/, then `agy`).
-2. **The helper**, from the [latest release](https://github.com/Gabrielmarlier3/proofreader/releases/latest):
-   - **Windows:** download [`proofreader-windows-amd64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Proofreader`, and waits for Enter before closing. The binary is not signed yet:
+2. **The helper**, from the [latest release](https://github.com/Gabrielmarlier3/quindim/releases/latest):
+   - **Windows:** download [`quindim-windows-amd64.exe`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-windows-amd64.exe) (or [`-arm64.exe`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-windows-arm64.exe)) and open it. It installs for your user only, in `%LOCALAPPDATA%\Programs\Quindim`, and waits for Enter before closing. The binary is not signed yet:
      - SmartScreen shows "Windows protected your PC": choose *More info*, then *Run anyway*;
      - with Smart App Control turned on, Windows 11 blocks unsigned programs and offers no way around it.
    - **Linux:** run
 
      ```
-     curl -fsSL https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/install.sh | sh
+     curl -fsSL https://github.com/Gabrielmarlier3/quindim/releases/latest/download/install.sh | sh
      ```
 
-     It downloads the build for your processor, checks it against `SHA256SUMS` and runs `proofreader install`; add `-s -- --claude-config-dir DIR` after `sh` to pass options. Or download [`proofreader-linux-amd64.tar.gz`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-amd64.tar.gz) (or [`-arm64`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-linux-arm64.tar.gz)), extract it and run `./proofreader install`. It puts the binary in `~/.local/bin`.
+     It downloads the build for your processor, checks it against `SHA256SUMS` and runs `quindim install`; add `-s -- --claude-config-dir DIR` after `sh` to pass options. Or download [`quindim-linux-amd64.tar.gz`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-linux-amd64.tar.gz) (or [`-arm64`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-linux-arm64.tar.gz)), extract it and run `./quindim install`. It puts the binary in `~/.local/bin`.
      - Browsers installed as Flatpak or Snap cannot start a native helper, and the installer names the ones it finds. The Chromium that Ubuntu installs by default is a Snap.
 3. **The extension:**
-   1. download and extract [`proofreader-extension.zip`](https://github.com/Gabrielmarlier3/proofreader/releases/latest/download/proofreader-extension.zip);
+   1. download and extract [`quindim-extension.zip`](https://github.com/Gabrielmarlier3/quindim/releases/latest/download/quindim-extension.zip);
    2. open the extensions page of the browser (`chrome://extensions`, `brave://extensions`, `edge://extensions`) and turn on developer mode;
    3. choose *Load unpacked* and pick the extracted folder.
 
@@ -28,8 +28,8 @@ The installer finds each tool by itself, because a browser does not see the PATH
 
 | Command | What it does |
 |---|---|
-| `proofreader install [--claude PATH] [--claude-config-dir DIR] [--quiet]` | Installs for this user and registers the helper; on Windows, opening the exe does the same |
-| `proofreader status` | Shows where the helper is, which browsers know it and which Claude login it uses |
-| `proofreader uninstall [--quiet]` | Removes everything install wrote; on Windows also from *Installed apps* |
-| `proofreader serve` | Runs the HTTP server, configured by environment variables (see [server.md](server.md)) |
-| `proofreader version` | Prints the version |
+| `quindim install [--claude PATH] [--claude-config-dir DIR] [--quiet]` | Installs for this user and registers the helper; on Windows, opening the exe does the same |
+| `quindim status` | Shows where the helper is, which browsers know it and which Claude login it uses |
+| `quindim uninstall [--quiet]` | Removes everything install wrote; on Windows also from *Installed apps* |
+| `quindim serve` | Runs the HTTP server, configured by environment variables (see [server.md](server.md)) |
+| `quindim version` | Prints the version |

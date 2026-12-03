@@ -16,7 +16,7 @@ func DefaultLayout() (Layout, error) {
 	return LinuxLayout(home, os.Getenv("XDG_CONFIG_HOME"), os.Getenv("XDG_STATE_HOME")), nil
 }
 
-// LinuxLayout builds the layout for a home directory and the XDG overrides, empty when unset.
+// LinuxLayout builds the layout for a home directory and the XDG overrides, empty when unset, with where the install under the old name lived.
 func LinuxLayout(home, configHome, stateHome string) Layout {
 	if configHome == "" {
 		configHome = filepath.Join(home, ".config")
@@ -24,12 +24,19 @@ func LinuxLayout(home, configHome, stateHome string) Layout {
 	if stateHome == "" {
 		stateHome = filepath.Join(home, ".local", "state")
 	}
-	state := filepath.Join(stateHome, "proofreader")
+	layout := linuxLayout(name, home, configHome, stateHome)
+	previous := linuxLayout(oldName, home, configHome, stateHome)
+	layout.Previous = &previous
+	return layout
+}
+
+func linuxLayout(name, home, configHome, stateHome string) Layout {
+	state := filepath.Join(stateHome, name)
 	return Layout{
 		Home:          home,
 		BrowserConfig: configHome,
-		Binary:        filepath.Join(home, ".local", "bin", "proofreader"),
-		Config:        filepath.Join(configHome, "proofreader", "config.json"),
+		Binary:        filepath.Join(home, ".local", "bin", name),
+		Config:        filepath.Join(configHome, name, "config.json"),
 		Log:           filepath.Join(state, "host.log"),
 		Work:          filepath.Join(state, "work"),
 		Memory:        filepath.Join(state, "memory.db"),

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Proofreader</string>
+    <string name="app_name">Quindim</string>
     <string name="tagline">Checks what you type with the AI you already pay for</string>
-    <string name="spell_checker_name">Proofreader</string>
+    <string name="spell_checker_name">Quindim</string>
     <string name="subtype_pt_br">Portuguese (Brazil)</string>
     <string name="subtype_pt_pt">Portuguese (Portugal)</string>
     <string name="subtype_en_us">English (United States)</string>
@@ -29,11 +29,11 @@
     <string name="fix_failed_title">Checking failed</string>
     <string name="fix_retry">Try again</string>
     <string name="fix_setup_title">Set up the server first</string>
-    <string name="fix_setup_text">Proofreader checks through a server of your own. Open the app and give its address and access key.</string>
+    <string name="fix_setup_text">Quindim checks through a server of your own. Open the app and give its address and access key.</string>
     <string name="fix_open_settings">Open the settings</string>
     <string name="error_offline">The server did not answer. Check the address and your network.</string>
     <string name="error_dns">The phone could not find the server. Is the VPN, such as Tailscale, on?</string>
-    <string name="error_blocked">Android is keeping Proofreader off the internet in the background. Allow it to run in the background, below.</string>
+    <string name="error_blocked">Android is keeping Quindim off the internet in the background. Allow it to run in the background, below.</string>
     <string name="error_unauthorized">The server refused the access key.</string>
     <string name="error_rate_limited">The limit of checks per hour was reached.</string>
     <string name="error_subscription_limit">The limit of your subscription was reached.</string>
@@ -41,7 +41,7 @@
     <string name="error_check_failed">Checking failed. Try again.</string>
     <string name="error_resets">%1$s Back at %2$s.</string>
     <string name="settings_server">Server</string>
-    <string name="settings_server_hint">Proofreader checks through a server of your own running proofreader serve, reached over your network or VPN.</string>
+    <string name="settings_server_hint">Quindim checks through a server of your own running quindim serve, reached over your network or VPN.</string>
     <string name="settings_address">Address</string>
     <string name="settings_key">Access key</string>
     <string name="settings_show">Show</string>
@@ -56,17 +56,17 @@
     <string name="settings_address_debug">Use an address that starts with https://, or http://127.0.0.1 for tests.</string>
     <string name="settings_key_missing">The server\'s access key is missing.</string>
     <string name="settings_checker">System spell checker</string>
-    <string name="settings_checker_on">Proofreader is the spell checker of this phone.</string>
-    <string name="settings_checker_off">Proofreader is not the spell checker of this phone, so nothing gets underlined.</string>
-    <string name="settings_checker_select">Use Proofreader</string>
+    <string name="settings_checker_on">Quindim is the spell checker of this phone.</string>
+    <string name="settings_checker_off">Quindim is not the spell checker of this phone, so nothing gets underlined.</string>
+    <string name="settings_checker_select">Use Quindim</string>
     <string name="settings_checker_adb">Samsung hides the spell checker option. Allow the app to choose it once, from a computer with adb:</string>
     <string name="settings_how">How to use it</string>
     <string name="settings_how_underline">Errors are underlined as you write, in apps that use the system spell checker, such as Chrome and most text fields. Tap an underline to replace it. A sentence is underlined once you start the next one.</string>
-    <string name="settings_how_menu">To fix a whole passage at once, select it and choose Proofreader in the text menu.</string>
-    <string name="settings_about">Proofreader %1$s, MIT license. An independent project, not affiliated with Anthropic.</string>
+    <string name="settings_how_menu">To fix a whole passage at once, select it and choose Quindim in the text menu.</string>
+    <string name="settings_about">Quindim %1$s, MIT license. An independent project, not affiliated with Anthropic.</string>
     <string name="health_just_now">just now</string>
     <string name="health_title">How it is working</string>
-    <string name="health_never_asked">Android has not asked Proofreader for a check yet. Open an app such as Chrome and write something.</string>
+    <string name="health_never_asked">Android has not asked Quindim for a check yet. Open an app such as Chrome and write something.</string>
     <string name="health_asked">Android last asked for a check %1$s.</string>
     <string name="health_never_answered">The server has not answered a check from the spell checker yet.</string>
     <string name="health_answered_ok">The last check worked, %1$s.</string>
@@ -75,10 +75,10 @@
     <string name="health_memory">%1$d%% of last week\'s sentences came from the server\'s memory, without AI (%2$d of %3$d).</string>
     <string name="health_vpn_off">The VPN was off at that check.</string>
     <string name="background_title">Background</string>
-    <string name="background_on">Proofreader may run in the background, so it can check while you write in other apps.</string>
-    <string name="background_off">Android may put Proofreader to sleep or keep it off the internet while you write in other apps, and then nothing gets underlined.</string>
+    <string name="background_on">Quindim may run in the background, so it can check while you write in other apps.</string>
+    <string name="background_off">Android may put Quindim to sleep or keep it off the internet while you write in other apps, and then nothing gets underlined.</string>
     <string name="background_allow">Allow in the background</string>
-    <string name="bubble_service_description">Underlines the errors Proofreader finds in the field you are typing in and shows how many there are in a bubble next to it, checking each sentence again whenever it changes. Tap the bubble to go through them one by one or fix them all at once. It reads only the field you are typing in, never passwords, and keeps nothing.</string>
+    <string name="bubble_service_description">Underlines the errors Quindim finds in the field you are typing in and shows how many there are in a bubble next to it, checking each sentence again whenever it changes. Tap the bubble to go through them one by one or fix them all at once. It reads only the field you are typing in, never passwords, and keeps nothing.</string>
     <string name="bubble_checking">Checking…</string>
     <string name="bubble_clean">All good: no errors found.</string>
     <string name="bubble_failed">Checking failed. Tap to see why.</string>
@@ -91,7 +91,7 @@
     <string name="walk_refused">This field did not take the change. Use the underline or the text menu instead.</string>
     <string name="bubble_title">Bubble</string>
     <string name="bubble_on">The bubble is on: it underlines the errors of the field you type in and shows how many there are next to it.</string>
-    <string name="bubble_off">The bubble is off. Turn Proofreader on in Accessibility, under Installed apps or Installed services.</string>
+    <string name="bubble_off">The bubble is off. Turn Quindim on in Accessibility, under Installed apps or Installed services.</string>
     <string name="bubble_privacy">It reads only the field you are typing in, never passwords, and keeps nothing.</string>
     <string name="bubble_restricted">If the switch is grayed out, open this app\'s info, tap ⋮ and Allow restricted settings, then try again.</string>
     <string name="bubble_open">Open Accessibility</string>

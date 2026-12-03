@@ -39,6 +39,7 @@ describe("resolveField", () => {
     expect(resolveField(make(`<div class="cm-editor"><div contenteditable="true" id="target">x</div></div>`))).toBeNull();
     expect(resolveField(make(`<div class="monaco-editor"><textarea id="target"></textarea></div>`))).toBeNull();
     expect(resolveField(make(`<div data-proofreader="off"><textarea id="target"></textarea></div>`))).toBeNull();
+    expect(resolveField(make(`<div data-quindim="off"><textarea id="target"></textarea></div>`))).toBeNull();
     expect(resolveField(make(`<div contenteditable="true"><span contenteditable="false" id="target">chip</span></div>`))).toBeNull();
     expect(resolveField(make(`<div id="target">texto</div>`))).toBeNull();
   });

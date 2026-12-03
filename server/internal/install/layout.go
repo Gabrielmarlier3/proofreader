@@ -16,7 +16,12 @@ const HostName = "dev.marliere.proofreader"
 // ExtensionIDs lists the extension builds the host answers: the one loaded from the release zip, pinned by its manifest key.
 var ExtensionIDs = []string{"eienmdepmcdainljclahkdmdlabghgim"}
 
-// Layout says where everything the installer writes lives on this computer.
+const (
+	name    = "quindim"
+	oldName = "proofreader"
+)
+
+// Layout says where everything the installer writes lives on this computer; Previous is where it lived under the old name.
 type Layout struct {
 	Home          string
 	BrowserConfig string
@@ -25,6 +30,7 @@ type Layout struct {
 	Log           string
 	Work          string
 	Memory        string
+	Previous      *Layout
 }
 
 // Config is what install records for the native host: where each backend it found lives.
@@ -79,4 +85,37 @@ func (l Layout) SaveConfig(cfg Config) error {
 		return fmt.Errorf("install: write %s: %w", l.Config, err)
 	}
 	return nil
+}
+
+// migrate brings the memory of an install under the old name to this layout, when this one has none, and removes what that install wrote, leaving any other file of the person in its folders.
+func migrate(layout Layout) error {
+	old := layout.Previous
+	if old == nil {
+		return nil
+	}
+	if _, err := os.Stat(layout.Memory); errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Stat(old.Memory); err == nil {
+			if err := os.MkdirAll(filepath.Dir(layout.Memory), 0o700); err != nil {
+				return fmt.Errorf("install: create %s: %w", filepath.Dir(layout.Memory), err)
+			}
+			for _, suffix := range []string{"", "-wal", "-shm"} {
+				if err := os.Rename(old.Memory+suffix, layout.Memory+suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
+					return fmt.Errorf("install: move the memory to %s: %w", layout.Memory, err)
+				}
+			}
+		}
+	}
+	forget(*old)
+	return nil
+}
+
+// forget removes, as far as it can, what an install under the old name wrote; a file in use or a folder holding other files stays.
+func forget(old Layout) {
+	for _, path := range []string{old.Binary, old.Config, old.Log, old.Log + ".old", filepath.Join(filepath.Dir(old.Binary), HostName+".json")} {
+		_ = os.Remove(path)
+	}
+	_ = os.RemoveAll(old.Work)
+	for _, dir := range []string{filepath.Dir(old.Memory), filepath.Dir(old.Config)} {
+		_ = os.Remove(dir)
+	}
 }

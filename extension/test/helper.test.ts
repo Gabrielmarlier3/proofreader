@@ -47,9 +47,9 @@ describe("localOf with several AIs", () => {
 
 describe("downloads", () => {
   it("links the release asset of this computer first", () => {
-    expect(downloads({ os: "linux", arch: "x86-64" })).toMatchObject({ primary: "linux", linux: expect.stringMatching(/latest\/download\/proofreader-linux-amd64\.tar\.gz$/) });
-    expect(downloads({ os: "win", arch: "arm64" })).toMatchObject({ primary: "windows", windows: expect.stringMatching(/proofreader-windows-arm64\.exe$/) });
-    expect(downloads(null).windows).toMatch(/proofreader-windows-amd64\.exe$/);
+    expect(downloads({ os: "linux", arch: "x86-64" })).toMatchObject({ primary: "linux", linux: expect.stringMatching(/latest\/download\/quindim-linux-amd64\.tar\.gz$/) });
+    expect(downloads({ os: "win", arch: "arm64" })).toMatchObject({ primary: "windows", windows: expect.stringMatching(/quindim-windows-arm64\.exe$/) });
+    expect(downloads(null).windows).toMatch(/quindim-windows-amd64\.exe$/);
   });
 });
 

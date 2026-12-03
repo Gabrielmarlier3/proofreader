@@ -62,7 +62,7 @@ func runHost(origin string) (err error) {
 	cfg, cfgErr := layout.LoadConfig()
 	h := &host.Host{Status: func() any { return statusOf(cfg, cfgErr) }, CheckTimeout: checkTimeout, Unavailable: "not_configured"}
 	if cfgErr != nil {
-		slog.Error("the native host has no configuration; run proofreader install", "error", cfgErr)
+		slog.Error("the native host has no configuration; run quindim install", "error", cfgErr)
 		return h.Serve(os.Stdin, os.Stdout)
 	}
 	if err := os.MkdirAll(layout.Work, 0o700); err != nil {
@@ -172,7 +172,7 @@ func defaultBackend(cfg install.Config) string {
 	return backend.Claude
 }
 
-// statusOf tells the extension which backends this computer has and whether each one is signed in the way Proofreader allows.
+// statusOf tells the extension which backends this computer has and whether each one is signed in the way Quindim allows.
 func statusOf(cfg install.Config, cfgErr error) hostStatus {
 	if cfgErr != nil {
 		return hostStatus{Version: version, Problem: "not_configured"}

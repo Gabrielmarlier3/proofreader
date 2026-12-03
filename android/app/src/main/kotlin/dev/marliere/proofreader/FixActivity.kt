@@ -79,7 +79,7 @@ private class Row(val issue: Issue, choice: Choice = Choice.PENDING) {
     var choice by mutableStateOf(choice)
 }
 
-// "Proofreader" in the menu of selected text: the list of every correction, giving the app the fixed text back.
+// "Quindim" in the menu of selected text: the list of every correction, giving the app the fixed text back.
 class FixActivity : ComponentActivity() {
     private lateinit var text: String
     private var readOnly = false

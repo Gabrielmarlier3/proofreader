@@ -78,7 +78,7 @@ private sealed interface Result {
     data class Problem(val text: String) : Result
 }
 
-// The app's own screen: the server to check through, and whether Android uses Proofreader as its spell checker.
+// The app's own screen: the server to check through, and whether Android uses Quindim as its spell checker.
 class SettingsActivity : ComponentActivity() {
     private var active by mutableStateOf(false)
     private var health by mutableStateOf(HealthState(null, null, null, null))
@@ -114,7 +114,7 @@ class SettingsActivity : ComponentActivity() {
 
     private val canSelect get() = checkSelfPermission(Manifest.permission.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    // Makes Proofreader the system spell checker, clearing the choice first so Android binds it afresh.
+    // Makes Quindim the system spell checker, clearing the choice first so Android binds it afresh.
     private fun select() {
         Settings.Secure.putString(contentResolver, SPELL_CHECKER_SETTING, "")
         Settings.Secure.putString(contentResolver, SPELL_CHECKER_SETTING, ownChecker)

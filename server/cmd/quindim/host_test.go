@@ -21,7 +21,7 @@ var binaries struct {
 }
 
 func TestMain(m *testing.M) {
-	dir, err := os.MkdirTemp("", "proofreader-host-test-")
+	dir, err := os.MkdirTemp("", "quindim-host-test-")
 	if err != nil {
 		panic(err)
 	}
@@ -29,9 +29,9 @@ func TestMain(m *testing.M) {
 	if runtime.GOOS == "windows" {
 		suffix = ".exe"
 	}
-	binaries.host = filepath.Join(dir, "proofreader"+suffix)
+	binaries.host = filepath.Join(dir, "quindim"+suffix)
 	binaries.claude = filepath.Join(dir, "claude"+suffix)
-	for target, pkg := range map[string]string{binaries.host: "proofreader/cmd/proofreader", binaries.claude: "proofreader/internal/fakeclaude"} {
+	for target, pkg := range map[string]string{binaries.host: "proofreader/cmd/quindim", binaries.claude: "proofreader/internal/fakeclaude"} {
 		build := exec.Command("go", "build", "-ldflags", "-X main.version=test", "-o", target, pkg)
 		build.Stdout, build.Stderr = os.Stdout, os.Stderr
 		if err := build.Run(); err != nil {

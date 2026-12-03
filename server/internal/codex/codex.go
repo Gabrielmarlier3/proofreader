@@ -211,7 +211,7 @@ func start(setup backend.Setup) (*conn, error) {
 
 // open greets the server and makes sure it answers on a ChatGPT plan, never on an API key.
 func (c *conn) open(ctx context.Context) error {
-	if err := c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "proofreader", "version": "1"}}, nil); err != nil {
+	if err := c.call(ctx, "initialize", map[string]any{"clientInfo": map[string]string{"name": "quindim", "version": "1"}}, nil); err != nil {
 		return err
 	}
 	if err := c.send(message{Method: "initialized"}); err != nil {

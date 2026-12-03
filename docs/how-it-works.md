@@ -1,14 +1,14 @@
-# How Proofreader works
+# How Quindim works
 
 ## How it reaches the AI
 
-A browser extension cannot use an AI subscription by itself: the subscription sign-in only works inside each company's own command-line tool. So Proofreader has two parts:
+A browser extension cannot use an AI subscription by itself: the subscription sign-in only works inside each company's own command-line tool. So Quindim has two parts:
 
 - **The extension** (`extension/`) reads the fields you type in and draws the underlines, the card of one issue and the list of all of them.
 - **The Android app** (`android/`) underlines as the system spell checker and fixes selected text, through a server of your own.
 - **The helper** (`server/`, one Go binary) runs the tool of the AI you picked and answers the extension. It runs in one of two ways:
   - **On this computer** (the default): the browser starts the helper through native messaging, and the helper uses the sign-in the tool already has. Nothing listens on the network.
-  - **On a server of your own**: `proofreader serve` answers HTTPS requests that carry an access key, for all your devices.
+  - **On a server of your own**: `quindim serve` answers HTTPS requests that carry an access key, for all your devices.
 
 ```
 field → content script → service worker → native messaging (or HTTPS) → helper → the AI's tool (no tools of its own, JSON Schema)
@@ -22,7 +22,7 @@ The helper of a computer runs every tool it found at install, and the extension 
 |---|---|---|---|---|
 | Claude | `claude -p`, one process per check, kept waiting | the stream's `apiKeySource` and model, and no usage beyond the plan | Haiku on a computer, Haiku or Sonnet on a server | Sonnet 40, Haiku 36 to 38 |
 | ChatGPT | `codex app-server`, one process for every check, each check an ephemeral thread | `account/read` must say `chatgpt`, the thread's provider and model, no instructions of the person loaded, a used-up plan window stops before purchased credits | `gpt-6-luna`, medium effort | 39, about 4 s a check |
-| Google (experimental) | `agy -p`, one process per check in a home of its own that is removed afterwards | Proofreader's own settings with every tool denied and nothing that bills a Cloud project or credits; agy says nothing about how a run was paid | the account's default | 40, about 8 s a check |
+| Google (experimental) | `agy -p`, one process per check in a home of its own that is removed afterwards | Quindim's own settings with every tool denied and nothing that bills a Cloud project or credits; agy says nothing about how a run was paid | the account's default | 40, about 8 s a check |
 
 Antigravity has no flag for a system prompt, so the instructions go before the text, and its terms forbid using it as another program's inference backend: it is marked experimental for that reason. GitHub Copilot is planned. Perplexity has no way to use a Pro or Max plan outside its own apps, only a separately paid API, so it is not offered.
 
@@ -67,6 +67,6 @@ Antigravity has no flag for a system prompt, so the instructions go before the t
 - **Terms:**
   - Anthropic's terms let a person sign in to the unmodified Claude Code with their own subscription, and say that `claude -p` usage draws from the subscription limits;
   - they also forbid third parties from routing requests through Free, Pro or Max credentials on behalf of their users;
-  - Proofreader never touches your credentials: it only runs the Claude Code you installed, signed in with your account, for you. Whether that fits ordinary individual use is your call;
+  - Quindim never touches your credentials: it only runs the Claude Code you installed, signed in with your account, for you. Whether that fits ordinary individual use is your call;
   - read https://code.claude.com/docs/en/legal-and-compliance before you rely on it.
   - OpenAI's terms forbid extracting output programmatically, while its app-server is documented for integration into other products; Google's Antigravity terms allow its headless mode but forbid using it as a raw model proxy or inference backend. Each person signs in with their own account and decides for themselves; none of these allows sharing one account among several people.

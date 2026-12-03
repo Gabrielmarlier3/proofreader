@@ -13,10 +13,10 @@ install:
 	go mod tidy
 
 build:
-	go build -p $(HALF) -ldflags "$(LDFLAGS)" -o proofreader_binary ./cmd/proofreader
+	go build -p $(HALF) -ldflags "$(LDFLAGS)" -o quindim_binary ./cmd/quindim
 
 release:
-	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -p $(HALF) -trimpath -ldflags "$(LDFLAGS)" -o proofreader_linux_$(ARCH) ./cmd/proofreader
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(ARCH) go build -p $(HALF) -trimpath -ldflags "$(LDFLAGS)" -o quindim_linux_$(ARCH) ./cmd/quindim
 
 fmt:
 	go fmt ./...

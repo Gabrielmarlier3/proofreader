@@ -1,4 +1,4 @@
-const codeEditors = ".cm-editor, .CodeMirror, .monaco-editor, .ace_editor, [data-proofreader='off']";
+const codeEditors = ".cm-editor, .CodeMirror, .monaco-editor, .ace_editor, [data-proofreader='off'], [data-quindim='off']";
 const unsafeInputModes = new Set(["numeric", "decimal", "tel", "email", "url", "search", "none"]);
 
 export type Field = HTMLTextAreaElement | HTMLInputElement | HTMLElement;

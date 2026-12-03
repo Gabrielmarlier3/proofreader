@@ -1,6 +1,6 @@
 # Your own server
 
-`proofreader serve` is the same check pipeline behind `POST /v1/check`, for one person's devices. It runs one AI: Claude Code, or Codex on a ChatGPT plan. Antigravity needs the system keyring of a desktop session for its sign-in, so it runs only on a person's computer.
+`quindim serve` is the same check pipeline behind `POST /v1/check`, for one person's devices. It runs one AI: Claude Code, or Codex on a ChatGPT plan. Antigravity needs the system keyring of a desktop session for its sign-in, so it runs only on a person's computer.
 
 ```
 POST /v1/check
@@ -13,7 +13,7 @@ Authorization: Bearer <access key>
 - **Limits:** at most 20 paragraphs of 2000 characters and 64 KB per request. `locale` is `pt-BR` (the default) or `en`. Offsets count UTF-16 code units, the unit of JavaScript strings.
 - **Errors:** `401 unauthorized`, `400 invalid_request`, `413 too_large`, `429 rate_limited`, `429 subscription_limit` (with `resets_at` when known), `503 billing_guard`, `502 check_failed`.
 - **Health:** `GET /health` answers 200 without a key.
-- **Memory:** with `DATA_DIR`, the server remembers sentences as [How Proofreader works](how-it-works.md#what-it-reads-and-sends) describes.
+- **Memory:** with `DATA_DIR`, the server remembers sentences as [How Quindim works](how-it-works.md#what-it-reads-and-sends) describes.
   - `POST /v1/forget` with `{"paragraph": "...", "locale": "pt-BR", "original": "amanha"}` forgets a sentence whose fix the person turned down and answers 204.
   - `GET /v1/stats` answers `{"days": 7, "memory": ..., "model": ...}`, the sentences of the last week answered from memory and by the AI.
 

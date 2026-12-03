@@ -1,8 +1,8 @@
-server/proofreader_binary
-server/proofreader_linux_*
+server/quindim_binary
+server/quindim_linux_*
 server/agent_live_*
 extension/node_modules/
 extension/dist/
 extension/test-results/
 /dist/
-server/cmd/proofreader/*.syso
+server/cmd/quindim/*.syso

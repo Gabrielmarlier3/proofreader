@@ -52,7 +52,7 @@ func serve() (err error) {
 	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	defer func() {
 		if err != nil {
-			slog.Error("proofreader stopped", "error", err)
+			slog.Error("quindim stopped", "error", err)
 		}
 	}()
 	cfg, err := config.Load()
@@ -120,7 +120,7 @@ func serve() (err error) {
 		defer close(poolStopped)
 		pipeline.Run(poolCtx)
 	})
-	slog.Info("proofreader is ready", "port", cfg.Port, "backend", options.Backend, "model", options.Model, "warm_processes", cfg.WarmProcesses, "memory", remembered != nil)
+	slog.Info("quindim is ready", "port", cfg.Port, "backend", options.Backend, "model", options.Model, "warm_processes", cfg.WarmProcesses, "memory", remembered != nil)
 
 	select {
 	case err := <-serverStopped:
@@ -139,7 +139,7 @@ func serve() (err error) {
 	case <-shutdownCtx.Done():
 		return errors.New("the claude processes did not end in time")
 	}
-	slog.Info("proofreader stopped after finishing the running checks")
+	slog.Info("quindim stopped after finishing the running checks")
 	return nil
 }
 

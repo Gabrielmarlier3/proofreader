@@ -1,6 +1,6 @@
 {
   "extension_name": {
-    "message": "Proofreader"
+    "message": "Quindim"
   },
   "extension_description": {
     "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com a IA que você já assina."
@@ -81,22 +81,22 @@
     "message": "A correção foi cancelada."
   },
   "error_helper_missing": {
-    "message": "O ajudante do Proofreader não está instalado neste computador. Baixe e rode o instalador."
+    "message": "O ajudante do Quindim não está instalado neste computador. Baixe e rode o instalador."
   },
   "error_helper_forbidden": {
     "message": "O ajudante instalado não reconhece esta extensão. Rode o instalador de novo."
   },
   "error_helper_crashed": {
-    "message": "O ajudante do Proofreader parou. Ele abre de novo na próxima correção."
+    "message": "O ajudante do Quindim parou. Ele abre de novo na próxima correção."
   },
   "error_helper_unconfigured": {
     "message": "O ajudante está instalado sem saber onde está a IA. Rode o instalador de novo."
   },
   "error_not_logged_in": {
-    "message": "A IA escolhida não está logada. Abra o botão do Proofreader para ver como entrar."
+    "message": "A IA escolhida não está logada. Abra o botão do Quindim para ver como entrar."
   },
   "error_no_subscription": {
-    "message": "A IA escolhida está logada sem a assinatura. Abra o botão do Proofreader para ver como entrar com a sua conta."
+    "message": "A IA escolhida está logada sem a assinatura. Abra o botão do Quindim para ver como entrar com a sua conta."
   },
   "popup_tagline": {
     "message": "Corrige o que você digita com a IA que você já assina."
@@ -456,7 +456,7 @@
     "message": "Sobre"
   },
   "advanced_version": {
-    "message": "Proofreader $1, licença MIT. Projeto independente, sem ligação com a Anthropic."
+    "message": "Quindim $1, licença MIT. Projeto independente, sem ligação com a Anthropic."
   },
   "advanced_privacy": {
     "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. O texto dos outros campos vai para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta dela no seu computador ou pelo seu servidor, como qualquer pergunta que você faz nela."
@@ -480,13 +480,13 @@
     "message": "$1 s"
   },
   "error_backend_missing": {
-    "message": "A IA escolhida não está neste computador. Instale a ferramenta dela e rode o instalador do Proofreader de novo."
+    "message": "A IA escolhida não está neste computador. Instale a ferramenta dela e rode o instalador do Quindim de novo."
   },
   "popup_backend_unavailable": {
     "message": "$1 não respondeu neste computador. Rode o instalador de novo."
   },
   "popup_backend_unsupported": {
-    "message": "$1 ainda não funciona nesta versão do ajudante. Atualize o Proofreader."
+    "message": "$1 ainda não funciona nesta versão do ajudante. Atualize o Quindim."
   },
   "popup_ai": {
     "message": "IA"

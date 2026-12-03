@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -20,7 +21,7 @@ func linuxHome(t *testing.T) (Layout, string) {
 	}
 	t.Setenv("PATH", t.TempDir()+":/usr/bin:/bin")
 	fakeClaude(t, filepath.Join(home, ".local", "bin"), "2.1.332 (Claude Code)", fixture(t, "claude-auth-status-subscription.json"), 0)
-	self := filepath.Join(t.TempDir(), "proofreader")
+	self := filepath.Join(t.TempDir(), "quindim")
 	if err := os.WriteFile(self, []byte("binary v1"), 0o755); err != nil {
 		t.Fatalf("write self: %v", err)
 	}
@@ -159,5 +160,45 @@ func TestInstallRecordsAnotherAIWhenClaudeCodeIsMissing(t *testing.T) {
 	cfg, err := layout.LoadConfig()
 	if err != nil || cfg.Codex != codex || cfg.Claude != "" || cfg.Copilot != "" || report.Others["codex"] != codex {
 		t.Fatalf("config %+v (%v), report %+v", cfg, err, report)
+	}
+}
+
+func TestInstallMovesAnInstallUnderTheOldNameAndKeepsThePersonsOtherFiles(t *testing.T) {
+	layout, self := linuxHome(t)
+	old := *layout.Previous
+	for path, data := range map[string]string{
+		old.Binary:          "old binary",
+		old.Config:          `{"claude": "/usr/bin/claude"}`,
+		old.Memory:          "remembered",
+		old.Memory + "-wal": "wal",
+		old.Log:             "log",
+		filepath.Join(filepath.Dir(old.Config), "access-key"): "the person's own file",
+	} {
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+		if err := os.WriteFile(path, []byte(data), 0o600); err != nil {
+			t.Fatalf("write %s: %v", path, err)
+		}
+	}
+	if _, err := Install(layout, self, Options{}); err != nil {
+		t.Fatalf("Install: %v", err)
+	}
+	if data, _ := os.ReadFile(layout.Memory); string(data) != "remembered" {
+		t.Fatalf("memory at the new place = %q", data)
+	}
+	if data, _ := os.ReadFile(layout.Memory + "-wal"); string(data) != "wal" {
+		t.Fatalf("memory journal at the new place = %q", data)
+	}
+	for _, gone := range []string{old.Binary, old.Config, old.Memory, old.Log} {
+		if _, err := os.Stat(gone); !os.IsNotExist(err) {
+			t.Errorf("%s is still there", gone)
+		}
+	}
+	if data, _ := os.ReadFile(filepath.Join(filepath.Dir(old.Config), "access-key")); string(data) != "the person's own file" {
+		t.Fatal("a file of the person in the old folder was removed")
+	}
+	if !strings.HasSuffix(layout.Binary, "/.local/bin/quindim") {
+		t.Fatalf("binary at %s", layout.Binary)
 	}
 }

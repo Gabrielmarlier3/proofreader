@@ -126,7 +126,7 @@ function downloadButtons(): HTMLElement {
 function steps(): HTMLElement {
   const list = element("ol", "steps");
   const open = element("li");
-  if (platform?.os === "linux") open.append(`${t("popup_step_linux")} `, element("code", "", "./proofreader install"));
+  if (platform?.os === "linux") open.append(`${t("popup_step_linux")} `, element("code", "", "./quindim install"));
   else open.textContent = t("popup_step_windows");
   list.append(element("li", "", t("popup_step_download")), open, element("li", "", t("popup_step_verify")));
   return list;

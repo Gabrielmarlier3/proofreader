@@ -71,7 +71,7 @@ type event struct {
 	} `json:"result"`
 }
 
-// Start launches agy in a fresh home holding only Proofreader's settings, waiting for the text on its input.
+// Start launches agy in a fresh home holding only Quindim's settings, waiting for the text on its input.
 func Start(setup backend.Setup) (*Process, error) {
 	home, err := os.MkdirTemp(setup.Dir, "home-")
 	if err != nil {

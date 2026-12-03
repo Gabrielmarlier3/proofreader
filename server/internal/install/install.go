@@ -44,7 +44,7 @@ func Manifest(binary string) []byte {
 	}
 	data, _ := json.MarshalIndent(manifest{
 		Name:           HostName,
-		Description:    "Proofreader: grammar checks with the AI you subscribe to",
+		Description:    "Quindim: grammar checks with the AI you already pay for",
 		Path:           binary,
 		Type:           "stdio",
 		AllowedOrigins: origins,
@@ -85,6 +85,9 @@ func Install(layout Layout, self string, opts Options) (Report, error) {
 	if err != nil {
 		return report, err
 	}
+	if err := migrate(layout); err != nil {
+		return report, err
+	}
 	report.Browsers = browsers
 	report.Sandboxed = sandboxed(layout)
 	return report, nil
@@ -106,6 +109,9 @@ func Uninstall(layout Layout) (Report, error) {
 	}
 	if err := removeBinary(layout); err != nil {
 		return report, err
+	}
+	if layout.Previous != nil {
+		forget(*layout.Previous)
 	}
 	for _, dir := range []string{filepath.Dir(layout.Config), filepath.Dir(layout.Log)} {
 		_ = os.Remove(dir)

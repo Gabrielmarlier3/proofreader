@@ -17,7 +17,8 @@ import (
 
 const (
 	hostKey      = `Software\Google\Chrome\NativeMessagingHosts\` + HostName
-	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\Proofreader`
+	uninstallKey = `Software\Microsoft\Windows\CurrentVersion\Uninstall\Quindim`
+	oldUninstall = `Software\Microsoft\Windows\CurrentVersion\Uninstall\Proofreader`
 	publisher    = "Gabriel Marliere de Souza"
 )
 
@@ -50,6 +51,7 @@ func installedBrowsers() []string {
 
 // register writes the manifest beside the binary, points Chrome's key at it and adds the entry of Installed apps.
 func register(layout Layout, version string) ([]string, error) {
+	_ = registry.DeleteKey(registry.CURRENT_USER, oldUninstall)
 	if err := os.WriteFile(manifestFile(layout), Manifest(layout.Binary), 0o644); err != nil {
 		return nil, fmt.Errorf("install: write %s: %w", manifestFile(layout), err)
 	}
@@ -80,7 +82,7 @@ func writeUninstallEntry(layout Layout, version string) error {
 	}
 	quoted := `"` + layout.Binary + `"`
 	values := map[string]string{
-		"DisplayName":          "Proofreader",
+		"DisplayName":          "Quindim",
 		"DisplayVersion":       version,
 		"Publisher":            publisher,
 		"DisplayIcon":          layout.Binary + ",0",
@@ -103,6 +105,7 @@ func writeUninstallEntry(layout Layout, version string) error {
 }
 
 func unregister(layout Layout) error {
+	_ = registry.DeleteKey(registry.CURRENT_USER, oldUninstall)
 	for _, path := range []string{hostKey, uninstallKey} {
 		if err := registry.DeleteKey(registry.CURRENT_USER, path); err != nil && !errors.Is(err, registry.ErrNotExist) {
 			return fmt.Errorf("install: delete HKCU\\%s: %w", path, err)

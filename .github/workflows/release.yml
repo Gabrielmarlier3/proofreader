@@ -38,5 +38,5 @@ jobs:
         run: >-
           gh release create "$GITHUB_REF_NAME" dist/release/*
           --verify-tag
-          --title "Proofreader $(cat VERSION)"
+          --title "Quindim $(cat VERSION)"
           --notes-file "docs/releases/$(cat VERSION).md"
