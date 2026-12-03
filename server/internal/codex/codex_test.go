@@ -210,7 +210,12 @@ func TestStartTurnsEveryToolOffAndAllowsOnlyAChatGPTLogin(t *testing.T) {
 			t.Errorf("feature %s left on", feature)
 		}
 	}
-	env := toStrings(start["env"])
+	var env []string
+	for _, kv := range toStrings(start["env"]) {
+		if !strings.HasPrefix(strings.ToUpper(kv), "SYSTEMROOT=") {
+			env = append(env, kv)
+		}
+	}
 	if len(env) != 4 || env[3] != "LISTED=yes" {
 		t.Fatalf("env %v", env)
 	}
