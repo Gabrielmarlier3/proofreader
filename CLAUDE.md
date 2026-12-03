@@ -1,6 +1,6 @@
 # proofreader
 
-Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker, from a bubble drawn by an accessibility service, and from the text menu. `docs/how-it-works.md` describes the flow.
+Grammar checker for the browser: a Chromium extension (`extension/`) sends the paragraphs being typed to a Go helper (`server/`) that asks `claude -p` with Haiku, or Haiku or Sonnet on a server, running on a Claude subscription. The helper runs on the person's computer as a native messaging host, installed by `proofreader install`, or on a server with `proofreader serve`. Windows and Linux are supported; macOS is not yet. An Android app (`android/`, Kotlin) checks through such a server as the system spell checker, from a bubble drawn by an accessibility service, and from the text menu. `docs/how-it-works.md` describes the flow.
 
 ## Restrictions
 

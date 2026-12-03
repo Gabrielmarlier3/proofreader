@@ -6,12 +6,12 @@ A browser extension cannot use a Claude subscription by itself: the subscription
 
 - **The extension** (`extension/`) reads the fields you type in and draws the underlines, the card of one issue and the list of all of them.
 - **The Android app** (`android/`) underlines as the system spell checker and fixes selected text, through a server of your own.
-- **The helper** (`server/`, one Go binary) runs the official `claude -p` with Haiku and answers the extension. It runs in one of two ways:
+- **The helper** (`server/`, one Go binary) runs the official `claude -p` and answers the extension: with Haiku on your computer, and with Haiku or Sonnet on a server, as it is set up. It runs in one of two ways:
   - **On this computer** (the default): the browser starts the helper through native messaging, and the helper uses the Claude Code login you already have. Nothing listens on the network.
   - **On a server of your own**: `proofreader serve` answers HTTPS requests that carry an access key, for all your devices.
 
 ```
-field → content script → service worker → native messaging (or HTTPS) → helper → claude -p (Haiku, no tools, JSON Schema)
+field → content script → service worker → native messaging (or HTTPS) → helper → claude -p (Haiku or Sonnet, no tools, JSON Schema)
 ```
 
 ## Using the extension
@@ -49,8 +49,8 @@ field → content script → service worker → native messaging (or HTTPS) → 
 - **Billing guards:**
   - claude gets the environment of your session minus every variable that would sign in or bill another way (`ANTHROPIC_*`, `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_USE_*`);
   - it runs in safe and restricted mode, so your plugins, hooks and CLAUDE.md files never take part;
-  - every check verifies on claude's own stream that it ran on the subscription with Haiku and was not billed beyond the plan. Otherwise checking stops until the helper restarts.
-- **Usage:** checks count against the same usage limits as your own Claude Code sessions. Haiku is the lightest model, and the helper caps checks at 300 per hour.
+  - every check verifies on claude's own stream that it ran on the subscription with the model it asked for and was not billed beyond the plan. Otherwise checking stops until the helper restarts.
+- **Usage:** checks count against the same usage limits as your own Claude Code sessions. The helper on your computer uses Haiku, the lightest model, and caps checks at 300 per hour.
 - **Terms:**
   - Anthropic's terms let a person sign in to the unmodified Claude Code with their own subscription, and say that `claude -p` usage draws from the subscription limits;
   - they also forbid third parties from routing requests through Free, Pro or Max credentials on behalf of their users;

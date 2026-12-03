@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tagline">Corrige o que você digita com o Claude Haiku</string>
+    <string name="tagline">Corrige o que você digita com o Claude</string>
     <string name="subtype_pt_br">Português (Brasil)</string>
     <string name="subtype_pt_pt">Português (Portugal)</string>
     <string name="subtype_en_us">Inglês (Estados Unidos)</string>

@@ -3,7 +3,7 @@
     "message": "Proofreader"
   },
   "extension_description": {
-    "message": "Fixes spelling, grammar and punctuation as you type, with Claude Haiku."
+    "message": "Fixes spelling, grammar and punctuation as you type, with Claude."
   },
   "kind_spelling": {
     "message": "Spelling"
@@ -99,7 +99,7 @@
     "message": "Claude Code is signed in without a Claude subscription. Run claude, use /login and sign in with your Claude account."
   },
   "popup_tagline": {
-    "message": "Fixes what you type with Claude Haiku."
+    "message": "Fixes what you type with Claude."
   },
   "popup_enabled": {
     "message": "Checking on"

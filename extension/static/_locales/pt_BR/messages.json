@@ -3,7 +3,7 @@
     "message": "Proofreader"
   },
   "extension_description": {
-    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com o Claude Haiku."
+    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com o Claude."
   },
   "kind_spelling": {
     "message": "Ortografia"
@@ -99,7 +99,7 @@
     "message": "O Claude Code está logado sem a assinatura do Claude. Rode claude, use /login e entre com a conta do Claude."
   },
   "popup_tagline": {
-    "message": "Corrige o que você digita com o Claude Haiku."
+    "message": "Corrige o que você digita com o Claude."
   },
   "popup_enabled": {
     "message": "Correção ligada"
