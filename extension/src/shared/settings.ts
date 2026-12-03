@@ -7,12 +7,13 @@ export interface Settings {
   dictionary: string[];
   typingPause: number;
   autoFix: boolean;
+  backend: string;
   connection: Connection | "";
   serverUrl: string;
   accessKey: string;
 }
 
-export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, connection: "", serverUrl: "", accessKey: "" };
+export const defaults: Settings = { enabled: true, disabledSites: [], dictionary: [], typingPause: 1000, autoFix: false, backend: "", connection: "", serverUrl: "", accessKey: "" };
 
 export const pauseLimits = { min: 300, max: 3000, step: 100 };
 
@@ -68,6 +69,7 @@ const errorTitles: Record<CheckError, string> = {
   helper_unconfigured: "helper",
   not_logged_in: "login",
   no_subscription: "login",
+  backend_missing: "helper",
   not_configured: "setup",
   check_failed: "other",
   aborted: "other",

@@ -3,7 +3,7 @@
     "message": "Proofreader"
   },
   "extension_description": {
-    "message": "Fixes spelling, grammar and punctuation as you type, with Claude."
+    "message": "Fixes spelling, grammar and punctuation as you type, with the AI you already pay for."
   },
   "kind_spelling": {
     "message": "Spelling"
@@ -69,10 +69,10 @@
     "message": "The hourly limit of checks was reached."
   },
   "error_subscription_limit": {
-    "message": "The usage limit of your Claude subscription was reached."
+    "message": "Your subscription's usage limit was reached."
   },
   "error_billing_guard": {
-    "message": "Checks stopped because claude ran outside the subscription. See the logs of the helper or the server."
+    "message": "Checking stopped because the AI ran outside the subscription. See the logs of the helper or the server."
   },
   "error_check_failed": {
     "message": "The check failed. It tries again as you type."
@@ -90,16 +90,16 @@
     "message": "The Proofreader helper stopped. It opens again on the next check."
   },
   "error_helper_unconfigured": {
-    "message": "The helper is installed without knowing where Claude Code is. Run the installer again."
+    "message": "The helper is installed without knowing where the AI is. Run the installer again."
   },
   "error_not_logged_in": {
-    "message": "Claude Code is not signed in. Run claude in a terminal and sign in with your Claude account."
+    "message": "The AI you picked is not signed in. Open the Proofreader button to see how to sign in."
   },
   "error_no_subscription": {
-    "message": "Claude Code is signed in without a Claude subscription. Run claude, use /login and sign in with your Claude account."
+    "message": "The AI you picked is signed in without the subscription. Open the Proofreader button to see how to sign in with your account."
   },
   "popup_tagline": {
-    "message": "Fixes what you type with Claude."
+    "message": "Fixes what you type with the AI you already pay for."
   },
   "popup_enabled": {
     "message": "Checking on"
@@ -207,7 +207,7 @@
     "message": "The helper needs attention"
   },
   "error_title_login": {
-    "message": "Claude Code needs a sign-in"
+    "message": "The AI needs a sign-in"
   },
   "error_title_setup": {
     "message": "The connection is not set up"
@@ -267,10 +267,10 @@
     "message": "Ready to check"
   },
   "popup_ready_plan": {
-    "message": "Helper $1 · Claude Code on the $2 plan"
+    "message": "Helper $1 · $2 on the $3 plan"
   },
   "popup_ready_any": {
-    "message": "Helper $1 · Claude Code on your Claude subscription"
+    "message": "Helper $1 · $2 on your subscription"
   },
   "popup_verify": {
     "message": "Check"
@@ -282,7 +282,7 @@
     "message": "The helper is not installed"
   },
   "popup_missing_detail": {
-    "message": "It runs this computer's Claude Code for Proofreader."
+    "message": "It runs the AI you already use on this computer: Claude Code, Codex, Copilot or Antigravity."
   },
   "popup_step_download": {
     "message": "Download the installer for your system."
@@ -309,16 +309,16 @@
     "message": "Claude Code did not answer at $1."
   },
   "popup_signed_out_title": {
-    "message": "Claude Code is not signed in"
+    "message": "$1 is not signed in"
   },
   "popup_signed_out_detail": {
-    "message": "Sign in with your Claude account (Pro or Max)."
+    "message": "Sign in with the account of your subscription."
   },
   "popup_api_key_title": {
-    "message": "Claude Code is not on a subscription"
+    "message": "$1 is not on the subscription"
   },
   "popup_api_key_detail": {
-    "message": "Sign in with your Claude account (Pro or Max), not an API key."
+    "message": "Sign in with the account of your subscription, not with an API key."
   },
   "popup_then": {
     "message": "then"
@@ -390,7 +390,7 @@
     "message": "Helper not installed"
   },
   "popup_status_signed_out": {
-    "message": "Claude Code is signed out"
+    "message": "$1 not signed in"
   },
   "popup_status_unsaved": {
     "message": "The server is not saved"
@@ -459,7 +459,7 @@
     "message": "Proofreader $1, MIT license. An independent project, not affiliated with Anthropic."
   },
   "advanced_privacy": {
-    "message": "Password, e-mail, number, phone and card fields and code editors are never read. The text of other fields goes to Anthropic through your Claude Code, like any prompt you type there."
+    "message": "Password, e-mail, number, phone and card fields and code editors are never read. The text of other fields goes to the company of the AI you picked (Anthropic, OpenAI, GitHub or Google), through its tool on your computer or through your server, like any prompt you type there."
   },
   "advanced_source": {
     "message": "Source code"
@@ -478,5 +478,20 @@
   },
   "advanced_pause_value": {
     "message": "$1 s"
+  },
+  "error_backend_missing": {
+    "message": "The AI you picked is not on this computer. Install its tool and run the Proofreader installer again."
+  },
+  "popup_backend_unavailable": {
+    "message": "$1 did not answer on this computer. Run the installer again."
+  },
+  "popup_backend_unsupported": {
+    "message": "$1 does not work with this version of the helper yet. Update Proofreader."
+  },
+  "popup_ai": {
+    "message": "AI"
+  },
+  "popup_experimental": {
+    "message": "experimental"
   }
 }

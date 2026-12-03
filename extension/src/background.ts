@@ -1,6 +1,7 @@
 import { Checks } from "./cache";
 import { nativeRequest, type NativeReply } from "./native";
 import { postCheck, postForget } from "./shared/api";
+import { chosen } from "./shared/helper";
 import { connectionOf, loadSettings } from "./shared/settings";
 import type { CheckError, CheckResponse, Message, Status } from "./shared/types";
 
@@ -28,15 +29,24 @@ function fromNative(reply: NativeReply): CheckResponse {
   return reply.resets_at ? { ok: false, error, resetsAt: reply.resets_at } : { ok: false, error };
 }
 
-// Turns a failed local check into a precise reason when the helper says claude is not signed in to a subscription.
-async function explainLocalFailure(response: CheckResponse): Promise<CheckResponse> {
+// Turns a failed local check into a precise reason when the helper says the backend picked is not signed in to a subscription.
+async function explainLocalFailure(response: CheckResponse, wanted: string): Promise<CheckResponse> {
   if (response.ok || response.error !== "check_failed") return response;
   const reply = await nativeRequest({ type: "status" });
+  const state = chosen(reply.status?.backends ?? [], wanted);
   const login = reply.status?.login;
   let error: CheckError = "check_failed";
-  if (login && !login.loggedIn) error = "not_logged_in";
-  else if (login && login.authMethod !== "claude.ai") error = "no_subscription";
+  if (state?.problem === "signed_out") error = "not_logged_in";
+  else if (state?.problem === "api_key") error = "no_subscription";
+  else if (!state && login && !login.loggedIn) error = "not_logged_in";
+  else if (!state && login && login.authMethod !== "claude.ai") error = "no_subscription";
   return { ok: false, error };
+}
+
+// The part of a cache key that keeps the answers of each local backend apart; a server has a single one.
+async function cacheScope(): Promise<string> {
+  const settings = await loadSettings();
+  return connectionOf(settings) === "local" && settings.backend ? `${settings.backend}\u0000` : "";
 }
 
 async function sendCheck(paragraphs: string[], locale: string, signal: AbortSignal): Promise<CheckResponse> {
@@ -45,12 +55,14 @@ async function sendCheck(paragraphs: string[], locale: string, signal: AbortSign
     if (!settings.serverUrl || !settings.accessKey) return { ok: false, error: "not_configured" };
     return postCheck(settings.serverUrl, settings.accessKey, paragraphs, locale, signal);
   }
-  return explainLocalFailure(fromNative(await nativeRequest({ type: "check", paragraphs, locale }, signal)));
+  const backend = settings.backend || undefined;
+  return explainLocalFailure(fromNative(await nativeRequest({ type: "check", paragraphs, locale, backend }, signal)), settings.backend);
 }
 
 async function check(requestId: string, paragraphs: string[]): Promise<CheckResponse> {
   const locale = reasonLocale();
-  const key = (paragraph: string) => `${locale}\u0000${paragraph}`;
+  const scope = await cacheScope();
+  const key = (paragraph: string) => `${scope}${locale}\u0000${paragraph}`;
   await checks.ready();
   const missing = [...new Set(paragraphs.filter((p) => !checks.has(key(p))))];
   if (missing.length > 0) {
@@ -71,13 +83,13 @@ async function check(requestId: string, paragraphs: string[]): Promise<CheckResp
 async function forget(paragraph: string, original: string): Promise<void> {
   const locale = reasonLocale();
   await checks.ready();
-  checks.delete(`${locale}\u0000${paragraph}`);
+  checks.delete(`${await cacheScope()}${locale}\u0000${paragraph}`);
   const settings = await loadSettings();
   if (connectionOf(settings) === "server") {
     if (settings.serverUrl && settings.accessKey) await postForget(settings.serverUrl, settings.accessKey, paragraph, locale, original);
     return;
   }
-  await nativeRequest({ type: "forget", paragraphs: [paragraph], locale, original });
+  await nativeRequest({ type: "forget", paragraphs: [paragraph], locale, original, backend: settings.backend || undefined });
 }
 
 async function showCount(tabId: number, frameId: number, count: number): Promise<void> {

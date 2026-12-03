@@ -3,7 +3,7 @@
     "message": "Proofreader"
   },
   "extension_description": {
-    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com o Claude."
+    "message": "Corrige ortografia, gramática e pontuação enquanto você digita, com a IA que você já assina."
   },
   "kind_spelling": {
     "message": "Ortografia"
@@ -69,10 +69,10 @@
     "message": "O limite de correções por hora foi atingido."
   },
   "error_subscription_limit": {
-    "message": "O limite da sua assinatura do Claude foi atingido."
+    "message": "O limite da sua assinatura foi atingido."
   },
   "error_billing_guard": {
-    "message": "As correções pararam porque o claude rodou fora da assinatura. Veja os logs do ajudante ou do servidor."
+    "message": "As correções pararam porque a IA rodou fora da assinatura. Veja os logs do ajudante ou do servidor."
   },
   "error_check_failed": {
     "message": "A correção falhou. Ela tenta de novo enquanto você digita."
@@ -90,16 +90,16 @@
     "message": "O ajudante do Proofreader parou. Ele abre de novo na próxima correção."
   },
   "error_helper_unconfigured": {
-    "message": "O ajudante está instalado sem saber onde está o Claude Code. Rode o instalador de novo."
+    "message": "O ajudante está instalado sem saber onde está a IA. Rode o instalador de novo."
   },
   "error_not_logged_in": {
-    "message": "O Claude Code não está logado. Rode claude no terminal e entre com a sua conta do Claude."
+    "message": "A IA escolhida não está logada. Abra o botão do Proofreader para ver como entrar."
   },
   "error_no_subscription": {
-    "message": "O Claude Code está logado sem a assinatura do Claude. Rode claude, use /login e entre com a conta do Claude."
+    "message": "A IA escolhida está logada sem a assinatura. Abra o botão do Proofreader para ver como entrar com a sua conta."
   },
   "popup_tagline": {
-    "message": "Corrige o que você digita com o Claude."
+    "message": "Corrige o que você digita com a IA que você já assina."
   },
   "popup_enabled": {
     "message": "Correção ligada"
@@ -207,7 +207,7 @@
     "message": "O ajudante precisa de atenção"
   },
   "error_title_login": {
-    "message": "O Claude Code precisa de login"
+    "message": "A IA precisa de login"
   },
   "error_title_setup": {
     "message": "Falta configurar a conexão"
@@ -267,10 +267,10 @@
     "message": "Pronto para corrigir"
   },
   "popup_ready_plan": {
-    "message": "Ajudante $1 · Claude Code com a assinatura $2"
+    "message": "Ajudante $1 · $2 com a assinatura $3"
   },
   "popup_ready_any": {
-    "message": "Ajudante $1 · Claude Code com a assinatura do Claude"
+    "message": "Ajudante $1 · $2 pela sua assinatura"
   },
   "popup_verify": {
     "message": "Verificar"
@@ -282,7 +282,7 @@
     "message": "Falta instalar o ajudante"
   },
   "popup_missing_detail": {
-    "message": "Ele roda o Claude Code deste computador para o Proofreader."
+    "message": "Ele roda neste computador a IA que você já usa: Claude Code, Codex, Copilot ou Antigravity."
   },
   "popup_step_download": {
     "message": "Baixe o instalador do seu sistema."
@@ -309,16 +309,16 @@
     "message": "O Claude Code não respondeu em $1."
   },
   "popup_signed_out_title": {
-    "message": "O Claude Code não está logado"
+    "message": "$1 não está logado"
   },
   "popup_signed_out_detail": {
-    "message": "Entre com a sua conta do Claude (Pro ou Max)."
+    "message": "Entre com a sua conta da assinatura."
   },
   "popup_api_key_title": {
-    "message": "O Claude Code está sem a assinatura"
+    "message": "$1 está sem a assinatura"
   },
   "popup_api_key_detail": {
-    "message": "Entre com a conta do Claude (Pro ou Max), não com uma chave de API."
+    "message": "Entre com a sua conta da assinatura, não com uma chave de API."
   },
   "popup_then": {
     "message": "e depois"
@@ -390,7 +390,7 @@
     "message": "Ajudante não instalado"
   },
   "popup_status_signed_out": {
-    "message": "Claude Code sem login"
+    "message": "$1 sem login"
   },
   "popup_status_unsaved": {
     "message": "Falta salvar o servidor"
@@ -459,7 +459,7 @@
     "message": "Proofreader $1, licença MIT. Projeto independente, sem ligação com a Anthropic."
   },
   "advanced_privacy": {
-    "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. O texto dos outros campos vai para a Anthropic pelo seu Claude Code, como qualquer pergunta que você faz nele."
+    "message": "Campos de senha, e-mail, número, telefone, cartão e editores de código nunca são lidos. O texto dos outros campos vai para a empresa da IA escolhida (Anthropic, OpenAI, GitHub ou Google), pela ferramenta dela no seu computador ou pelo seu servidor, como qualquer pergunta que você faz nela."
   },
   "advanced_source": {
     "message": "Código-fonte"
@@ -478,5 +478,20 @@
   },
   "advanced_pause_value": {
     "message": "$1 s"
+  },
+  "error_backend_missing": {
+    "message": "A IA escolhida não está neste computador. Instale a ferramenta dela e rode o instalador do Proofreader de novo."
+  },
+  "popup_backend_unavailable": {
+    "message": "$1 não respondeu neste computador. Rode o instalador de novo."
+  },
+  "popup_backend_unsupported": {
+    "message": "$1 ainda não funciona nesta versão do ajudante. Atualize o Proofreader."
+  },
+  "popup_ai": {
+    "message": "IA"
+  },
+  "popup_experimental": {
+    "message": "experimental"
   }
 }

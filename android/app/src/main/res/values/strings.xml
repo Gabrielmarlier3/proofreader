@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Proofreader</string>
-    <string name="tagline">Checks what you type with Claude</string>
+    <string name="tagline">Checks what you type with the AI you already pay for</string>
     <string name="spell_checker_name">Proofreader</string>
     <string name="subtype_pt_br">Portuguese (Brazil)</string>
     <string name="subtype_pt_pt">Portuguese (Portugal)</string>
@@ -36,7 +36,7 @@
     <string name="error_blocked">Android is keeping Proofreader off the internet in the background. Allow it to run in the background, below.</string>
     <string name="error_unauthorized">The server refused the access key.</string>
     <string name="error_rate_limited">The limit of checks per hour was reached.</string>
-    <string name="error_subscription_limit">The limit of your Claude subscription was reached.</string>
+    <string name="error_subscription_limit">The limit of your subscription was reached.</string>
     <string name="error_billing_guard">Checking stopped because claude ran outside the subscription. See the server\'s logs.</string>
     <string name="error_check_failed">Checking failed. Try again.</string>
     <string name="error_resets">%1$s Back at %2$s.</string>

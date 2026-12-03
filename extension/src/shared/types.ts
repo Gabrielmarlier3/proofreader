@@ -23,7 +23,16 @@ export type CheckError =
   | "helper_crashed"
   | "helper_unconfigured"
   | "not_logged_in"
-  | "no_subscription";
+  | "no_subscription"
+  | "backend_missing";
+
+export type Backend = "claude" | "codex" | "copilot" | "antigravity";
+
+export interface BackendState {
+  name: Backend;
+  ready: boolean;
+  problem?: string;
+}
 
 export type Connection = "local" | "server";
 
@@ -33,6 +42,7 @@ export interface HelperStatus {
   claude_config_dir?: string;
   login?: { loggedIn: boolean; authMethod: string; subscriptionType?: string };
   problem?: string;
+  backends?: BackendState[];
 }
 
 export type CheckResponse = { ok: true; paragraphs: Issue[][] } | { ok: false; error: CheckError; resetsAt?: string };

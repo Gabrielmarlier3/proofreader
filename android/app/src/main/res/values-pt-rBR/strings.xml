@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tagline">Corrige o que você digita com o Claude</string>
+    <string name="tagline">Corrige o que você digita com a IA que você já assina</string>
     <string name="subtype_pt_br">Português (Brasil)</string>
     <string name="subtype_pt_pt">Português (Portugal)</string>
     <string name="subtype_en_us">Inglês (Estados Unidos)</string>
@@ -34,7 +34,7 @@
     <string name="error_blocked">O Android está deixando o Proofreader sem internet em segundo plano. Permita que ele rode em segundo plano, logo abaixo.</string>
     <string name="error_unauthorized">O servidor recusou a chave de acesso.</string>
     <string name="error_rate_limited">O limite de correções por hora foi atingido.</string>
-    <string name="error_subscription_limit">O limite da sua assinatura do Claude foi atingido.</string>
+    <string name="error_subscription_limit">O limite da sua assinatura foi atingido.</string>
     <string name="error_billing_guard">As correções pararam porque o claude rodou fora da assinatura. Veja os logs do servidor.</string>
     <string name="error_check_failed">A correção falhou. Tente de novo.</string>
     <string name="error_resets">%1$s Volta às %2$s.</string>

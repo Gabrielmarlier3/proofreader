@@ -1,8 +1,8 @@
 import { button, element, icon, icons } from "../shared/dom";
-import { downloads, localOf, summary, type HelperReply, type Local } from "../shared/helper";
+import { backendNames, chosen, downloads, experimental, localOf, signInCommands, summary, type HelperReply, type Local } from "../shared/helper";
 import { localizePage, t } from "../shared/i18n";
 import { connectionOf, describe, loadSettings, saveSettings, type Settings } from "../shared/settings";
-import type { CheckResponse, Connection, Status } from "../shared/types";
+import type { BackendState, CheckResponse, Connection, Status } from "../shared/types";
 
 const enabledSwitch = document.getElementById("enabled") as HTMLButtonElement;
 const siteRow = document.getElementById("site-row") as HTMLElement;
@@ -29,6 +29,8 @@ let settings: Settings;
 let host = "";
 let tabId: number | undefined;
 let local: Local | null = null;
+let lastReply: HelperReply | null = null;
+let choices: BackendState[] = [];
 let last: Status | null = null;
 let platform: chrome.runtime.PlatformInfo | null = null;
 
@@ -130,12 +132,43 @@ function steps(): HTMLElement {
   return list;
 }
 
-function signIn(title: string, detail: string): HTMLElement[] {
+function nameOf(backend: string): string {
+  return backendNames[backend] ?? backend;
+}
+
+function signIn(title: string, detail: string, backend: string): HTMLElement[] {
   const command = element("div", "command");
-  command.append(element("span", "muted", "$"), element("code", "", "claude"), element("span", "muted", t("popup_then")), element("code", "", "/login"));
+  command.append(element("span", "muted", "$"));
+  (signInCommands[backend] ?? ["claude", "/login"]).forEach((part, i) => {
+    if (i > 0) command.append(element("span", "muted", t("popup_then")));
+    command.append(element("code", "", part));
+  });
   const again = element("div");
   again.append(verifyButton("popup_verify_again", "btn"));
   return card("bad", icons.person, title, detail, command, again);
+}
+
+// The list of the AIs the helper found, shown when there is more than one; picking one saves it and shows its state.
+function picker(current: string): HTMLElement {
+  const row = element("label", "ai-row");
+  row.append(element("span", "ai-label", t("popup_ai")));
+  const select = element("select", "ai-select");
+  for (const choice of choices) {
+    const label = nameOf(choice.name) + (experimental.has(choice.name) ? ` (${t("popup_experimental")})` : "");
+    const option = element("option", "", label);
+    option.value = choice.name;
+    option.selected = choice.name === current;
+    select.append(option);
+  }
+  select.addEventListener("change", () => {
+    settings.backend = select.value;
+    void saveSettings({ backend: select.value });
+    local = localOf(lastReply ?? { ok: false, error: "helper_crashed" }, select.value);
+    showLocal();
+    showFooter();
+  });
+  row.append(select);
+  return row;
 }
 
 function showLocal(): void {
@@ -145,17 +178,21 @@ function showLocal(): void {
   else if (state.kind === "checking") parts = card("wait", icons.wait, t("popup_checking_helper"), "");
   else if (state.kind === "ready") {
     const plan = state.plan ? state.plan.charAt(0).toUpperCase() + state.plan.slice(1) : "";
-    const detail = plan ? t("popup_ready_plan", state.version, plan) : t("popup_ready_any", state.version);
+    const detail = plan ? t("popup_ready_plan", state.version, nameOf(state.backend), plan) : t("popup_ready_any", state.version, nameOf(state.backend));
     parts = card("good", icons.check, t("popup_ready"), detail);
     parts[0]!.append(verifyButton("popup_verify"));
   } else if (state.kind === "missing") parts = card("bad", icons.download, t("popup_missing_title"), t("popup_missing_detail"), steps(), downloadButtons());
   else if (state.kind === "reinstall") parts = card("bad", icons.download, t("popup_reinstall_title"), state.message, downloadButtons());
-  else if (state.kind === "signed_out") parts = signIn(t("popup_signed_out_title"), t("popup_signed_out_detail"));
-  else if (state.kind === "api_key") parts = signIn(t("popup_api_key_title"), t("popup_api_key_detail"));
+  else if (state.kind === "signed_out") parts = signIn(t("popup_signed_out_title", nameOf(state.backend)), t("popup_signed_out_detail"), state.backend);
+  else if (state.kind === "api_key") parts = signIn(t("popup_api_key_title", nameOf(state.backend)), t("popup_api_key_detail"), state.backend);
   else {
     const again = element("div");
     again.append(verifyButton("popup_verify_again", "btn"));
     parts = card("bad", icons.notice, t("error_title_helper"), state.message, again);
+  }
+  if (choices.length > 1 && state.kind !== "checking") {
+    const current = "backend" in state ? state.backend : chosen(choices, settings.backend)?.name ?? "";
+    parts.unshift(picker(current));
   }
   localCard.replaceChildren(...parts);
 }
@@ -165,7 +202,9 @@ async function verify(): Promise<void> {
   showLocal();
   showFooter();
   const reply = (await chrome.runtime.sendMessage({ type: "helper-status" }).catch(() => null)) as HelperReply | null;
-  local = localOf(reply ?? { ok: false, error: "helper_crashed" });
+  lastReply = reply;
+  choices = reply?.status?.backends ?? [];
+  local = localOf(reply ?? { ok: false, error: "helper_crashed" }, settings.backend);
   showLocal();
   showFooter();
 }
