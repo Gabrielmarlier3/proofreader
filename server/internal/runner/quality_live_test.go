@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"proofreader/internal/antigravity"
 	"proofreader/internal/backend"
 	"proofreader/internal/check"
 	"proofreader/internal/codex"
@@ -64,6 +65,13 @@ var sentences = []struct {
 
 func liveOptions(t *testing.T) Options {
 	t.Helper()
+	if os.Getenv("LIVE_AI_BACKEND") == backend.Antigravity {
+		binary := os.Getenv("LIVE_AGY_BINARY")
+		if binary == "" {
+			t.Fatal("LIVE_AGY_BINARY is required, and LIVE_AGY_MODEL may name a model")
+		}
+		return Options{Backend: backend.Antigravity, Binary: binary, Model: os.Getenv("LIVE_AGY_MODEL"), Dir: t.TempDir(), Env: antigravity.SessionEnv(os.Environ()), ChecksPerHour: 1000, Warm: 1}
+	}
 	if os.Getenv("LIVE_AI_BACKEND") == backend.Codex {
 		binary, model := os.Getenv("LIVE_CODEX_BINARY"), os.Getenv("LIVE_CODEX_MODEL")
 		if binary == "" || model == "" {

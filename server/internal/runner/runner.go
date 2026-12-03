@@ -9,6 +9,7 @@ import (
 
 	"proofreader"
 	"proofreader/internal/agent"
+	"proofreader/internal/antigravity"
 	"proofreader/internal/backend"
 	"proofreader/internal/check"
 	"proofreader/internal/codex"
@@ -77,6 +78,14 @@ func New(o Options) (*Runner, error) {
 	list := ""
 	switch name {
 	case backend.Claude:
+	case backend.Antigravity:
+		start = func() (pool.Process, error) {
+			process, err := antigravity.Start(setup)
+			if err != nil {
+				return nil, err
+			}
+			return process, nil
+		}
 	case backend.Codex:
 		server, err := codex.New(setup)
 		if err != nil {
@@ -89,7 +98,11 @@ func New(o Options) (*Runner, error) {
 		return nil, fmt.Errorf("runner: unknown backend %q", name)
 	}
 	if name != backend.Claude {
-		version = check.Version(name+"/"+o.Model, proofreader.SystemPrompt, proofreader.EditsSchema)
+		model := o.Model
+		if model == "" {
+			model = "default"
+		}
+		version = check.Version(name+"/"+model, proofreader.SystemPrompt, proofreader.EditsSchema)
 		list = name + "/" + version
 	}
 	processes := &pool.Pool{

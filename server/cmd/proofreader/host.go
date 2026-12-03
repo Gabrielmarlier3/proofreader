@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"proofreader/internal/agent"
+	"proofreader/internal/antigravity"
 	"proofreader/internal/backend"
 	"proofreader/internal/codex"
 	"proofreader/internal/host"
@@ -148,6 +149,9 @@ func hostOptions(cfg install.Config, layout install.Layout, name string, remembe
 	case backend.Codex:
 		options.Model, options.Dir = hostCodexModel, filepath.Join(layout.Work, name)
 		options.Env = codex.SessionEnv(os.Environ())
+	case backend.Antigravity:
+		options.Dir, options.Warm = filepath.Join(layout.Work, name), hostWarmProcesses
+		options.Env = antigravity.SessionEnv(os.Environ())
 	default:
 		return runner.Options{}, false
 	}
@@ -202,6 +206,7 @@ func statusOf(cfg install.Config, cfgErr error) hostStatus {
 			case "signed_out":
 				state = backendState{Name: name, Problem: "signed_out"}
 			}
+		case backend.Antigravity:
 		default:
 			state = backendState{Name: name, Problem: "unsupported"}
 		}
